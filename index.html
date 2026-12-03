@@ -464,26 +464,8 @@
 
       <!-- Tabel Rekap Per Personil & Riwayat Log Terbaru -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <!-- Rekap Per Personil -->
-        <div class="xl:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
-          <h3 class="text-base font-bold text-slate-900">Rekap Jumlah Per Personil</h3>
-          <div class="overflow-x-auto max-h-96 custom-scrollbar">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead>
-                <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase bg-slate-50">
-                  <th class="py-2.5 px-3">Personil</th>
-                  <th class="py-2.5 px-2 text-center text-emerald-700">Tepat Waktu</th>
-                  <th class="py-2.5 px-2 text-center text-rose-700">Terlambat</th>
-                  <th class="py-2.5 px-2 text-center">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="personilSummaryTableBody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Log Presensi Terbaru (Terbaru di Paling Atas) -->
-        <div class="xl:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
+        <!-- Log Presensi Terbaru (Terbaru di Atas) -->
+        <div class="xl:col-span-12 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-bold text-slate-900">Log Detail Presensi (Terbaru di Atas)</h3>
             <span class="text-xs text-slate-400">Urutan kronologis terbaru</span>
@@ -554,6 +536,12 @@
             </button>
             <button id="admin-menu-jadwal" onclick="switchAdminMenu('jadwal')" class="admin-menu-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
               📅 Update data Jadwal kerja
+            </button>
+            <button id="admin-menu-karyawan" onclick="switchAdminMenu('karyawan')" class="admin-menu-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              👥 Update Master Karyawan
+            </button>
+            <button id="admin-menu-toko" onclick="switchAdminMenu('toko')" class="admin-menu-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              🏪 Update Master Toko
             </button>
             <button type="button" onclick="handleAdminLogout()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">
               Keluar
@@ -766,6 +754,183 @@
             </table>
           </div>
         </div>
+
+        <!-- Menu 4: Update Master Karyawan -->
+        <div id="admin-section-karyawan" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5">
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Update Data Master Karyawan</h3>
+            <p class="text-xs text-slate-500">Tambah atau perbarui <span class="font-semibold">NIK</span>, <span class="font-semibold">Nama</span>, dan <span class="font-semibold">Koordinat Rumah</span> personil lapangan.</p>
+          </div>
+
+          <form onsubmit="handleSaveMasterKaryawan(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+            <div>
+              <label for="masterKarNikInput" class="block text-xs font-semibold text-slate-600 mb-1">NIK <span class="text-red-500">*</span></label>
+              <input
+                type="text"
+                id="masterKarNikInput"
+                required
+                placeholder="Contoh: EMP003"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+            </div>
+
+            <div>
+              <label for="masterKarNamaInput" class="block text-xs font-semibold text-slate-600 mb-1">Nama <span class="text-red-500">*</span></label>
+              <input
+                type="text"
+                id="masterKarNamaInput"
+                required
+                placeholder="Nama lengkap karyawan"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+            </div>
+
+            <div>
+              <label for="masterKarKoordInput" class="block text-xs font-semibold text-slate-600 mb-1">Koordinat Rumah</label>
+              <input
+                type="text"
+                id="masterKarKoordInput"
+                placeholder="Contoh: -7.7752, 110.3735 atau DMS"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="submit" class="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition">
+                + Simpan Karyawan
+              </button>
+              <button type="button" onclick="resetMasterKaryawanForm()" class="py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold transition">
+                Reset
+              </button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-xs">
+                  <th class="py-2.5 px-3">NIK</th>
+                  <th class="py-2.5 px-3">Nama</th>
+                  <th class="py-2.5 px-3">Koordinat Rumah</th>
+                  <th class="py-2.5 px-3 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="masterKaryawanTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Master Karyawan (10 List / Halaman) -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <div id="masterKaryawanPageInfo" class="text-xs font-semibold text-slate-600">Halaman 1 dari 1 (0 data)</div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="prevMasterKaryawanPageBtn"
+                onclick="changeMasterKaryawanPage(-1)"
+                class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-slate-700 transition"
+              >
+                ← Sebelumnya
+              </button>
+              <button
+                type="button"
+                id="nextMasterKaryawanPageBtn"
+                onclick="changeMasterKaryawanPage(1)"
+                class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-slate-700 transition"
+              >
+                Berikutnya →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Menu 5: Update Master Toko -->
+        <div id="admin-section-toko" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5">
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Update Data Master Toko</h3>
+            <p class="text-xs text-slate-500">Tambah atau perbarui <span class="font-semibold">KDTK</span>, <span class="font-semibold">Nama Toko</span>, dan <span class="font-semibold">Koordinat</span> (mendukung format desimal maupun DMS).</p>
+          </div>
+
+          <form onsubmit="handleSaveMasterToko(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+            <div>
+              <label for="masterTokoKdtkInput" class="block text-xs font-semibold text-slate-600 mb-1">KDTK <span class="text-red-500">*</span></label>
+              <input
+                type="text"
+                id="masterTokoKdtkInput"
+                required
+                placeholder="Contoh: TK003"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm uppercase"
+              />
+            </div>
+
+            <div>
+              <label for="masterTokoNamaInput" class="block text-xs font-semibold text-slate-600 mb-1">Nama Toko <span class="text-red-500">*</span></label>
+              <input
+                type="text"
+                id="masterTokoNamaInput"
+                required
+                placeholder="Nama cabang toko"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+            </div>
+
+            <div>
+              <label for="masterTokoKoordInput" class="block text-xs font-semibold text-slate-600 mb-1">Koordinat <span class="text-red-500">*</span></label>
+              <input
+                type="text"
+                id="masterTokoKoordInput"
+                required
+                placeholder="Contoh: 7°47'57.82&quot;S 110°23'5.20&quot;E"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="submit" class="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition">
+                + Simpan Toko
+              </button>
+              <button type="button" onclick="resetMasterTokoForm()" class="py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold transition">
+                Reset
+              </button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-xs">
+                  <th class="py-2.5 px-3">KDTK</th>
+                  <th class="py-2.5 px-3">Nama Toko</th>
+                  <th class="py-2.5 px-3">Koordinat</th>
+                  <th class="py-2.5 px-3 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="masterTokoTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Master Toko (10 List / Halaman) -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <div id="masterTokoPageInfo" class="text-xs font-semibold text-slate-600">Halaman 1 dari 1 (0 data)</div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="prevMasterTokoPageBtn"
+                onclick="changeMasterTokoPage(-1)"
+                class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-slate-700 transition"
+              >
+                ← Sebelumnya
+              </button>
+              <button
+                type="button"
+                id="nextMasterTokoPageBtn"
+                onclick="changeMasterTokoPage(1)"
+                class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-slate-700 transition"
+              >
+                Berikutnya →
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -775,42 +940,36 @@
   </footer>
 
   <script>
-    /**
-     * URL default Google Apps Script Web App agar langsung terhubung di semua device.
-     */
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxh3bj3ccbFoYrGae3IuIiWbJlVcj0fyEBkSGNaGPk_WmsfPummgr_NdGuAaNaJ6WSY/exec';
-    const DEFAULT_DB_NAME = 'PresensiLapangan';
+    const LATE_CUTOFF_MINUTES = 8 * 60; // Batas tepat waktu maksimal jam 08:00 (480 menit)
     const GEOFENCE_RADIUS_METERS = 30;
-    const LATE_CUTOFF_MINUTES = 8 * 60; // 08:00 tepat -> <= 480 Tepat Waktu, > 480 Terlambat
     const ITEMS_PER_PAGE_CHART = 10;
+    const ITEMS_PER_PAGE_MASTER = 10;
+    const DEFAULT_DB_NAME = 'PresensiLapangan';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxh3bj3ccbFoYrGae3IuIiWbJlVcj0fyEBkSGNaGPk_WmsfPummgr_NdGuAaNaJ6WSY/exec';
 
     const STORAGE_KEYS = {
-      DB_NAME: 'presensi_lapangan_db_name_v1',
-      GAS_URL: 'presensi_lapangan_gas_url_v1',
-      ADMIN_PASS: 'presensi_lapangan_admin_pass_v1',
-      LOGS: 'presensi_lapangan_logs_v1',
-      JADWAL: 'presensi_lapangan_jadwal_v1',
-      MASTER_TOKO: 'presensi_lapangan_master_toko_v1',
-      MASTER_KARYAWAN: 'presensi_lapangan_master_karyawan_v1'
+      DB_NAME: 'presensi_lapangan_db_name',
+      GAS_URL: 'presensi_lapangan_gas_url',
+      ADMIN_PASS: 'presensi_lapangan_admin_pass',
+      MASTER_TOKO: 'presensi_lapangan_master_toko',
+      MASTER_KARYAWAN: 'presensi_lapangan_master_karyawan',
+      JADWAL: 'presensi_lapangan_master_jadwal',
+      LOGS: 'presensi_lapangan_logs'
     };
 
-    // Data awal fallback jika koneksi awal belum memuat baris baru
     const SEED_MASTER_TOKO = [
-      { kdtk: 'TK001', namaToko: 'Toko Cabang Gejayan', koordinat: '-7.7689, 110.3914' },
-      { kdtk: 'TK002', namaToko: 'Toko Cabang Kaliurang KM 6', koordinat: '-7.7445, 110.3762' },
-      { kdtk: 'TK003', namaToko: 'Toko Cabang Seturan', koordinat: '-7.7715, 110.4085' }
+      { kdtk: 'TK001', namaToko: 'Toko Cabang Gejayan', koordinat: '7°46\'08.0"S 110°23\'29.0"E' },
+      { kdtk: 'TK002', namaToko: 'Toko Cabang Jakal KM 6', koordinat: '-7.7524, 110.3812' }
     ];
 
     const SEED_MASTER_KARYAWAN = [
-      { nik: '1001', nama: 'Budi Santoso', koordinatRumah: '-7.7752, 110.3735' },
-      { nik: '1002', nama: 'Siti Rahmawati', koordinatRumah: '-7.7610, 110.3880' },
-      { nik: '1003', nama: 'Andi Pratama', koordinatRumah: '-7.7820, 110.4012' }
+      { nik: 'EMP001', nama: 'Budi Santoso', koordinatRumah: '-7.7752, 110.3735' },
+      { nik: 'EMP002', nama: 'Siti Rahmawati', koordinatRumah: '-7.7810, 110.3670' }
     ];
 
     const SEED_MASTER_JADWAL = [
-      { nik: '1001', nama: 'Budi Santoso', jumlahMasuk: 24, jumlahLibur: 6, bulan: '2026-12' },
-      { nik: '1002', nama: 'Siti Rahmawati', jumlahMasuk: 24, jumlahLibur: 6, bulan: '2026-12' },
-      { nik: '1003', nama: 'Andi Pratama', jumlahMasuk: 22, jumlahLibur: 8, bulan: '2026-12' }
+      { nik: 'EMP001', nama: 'Budi Santoso', jumlahMasuk: 24, jumlahLibur: 6, bulan: '2026-12' },
+      { nik: 'EMP002', nama: 'Siti Rahmawati', jumlahMasuk: 24, jumlahLibur: 6, bulan: '2026-12' }
     ];
 
     const appState = {
@@ -822,14 +981,16 @@
       masterKaryawan: [],
       masterJadwal: [],
       logs: [],
+      selectedStore: null,
       deviceCoords: null,
       deviceAccuracy: null,
-      selectedStore: null,
       currentDistanceMeters: null,
       selfieDataUrl: '',
       selfieFileName: '',
       lastResumeText: '',
-      dashboardPage: 1
+      dashboardPage: 1,
+      masterKaryawanPage: 1,
+      masterTokoPage: 1
     };
 
     let mapInstance = null;
@@ -837,9 +998,22 @@
     let storeRadiusCircle = null;
     let deviceMarker = null;
 
-    /**
-     * Menampilkan notifikasi toast ramah pengguna.
-     */
+    function normalizeKey(val) {
+      return String(val ?? '').trim().toLowerCase();
+    }
+
+    function findKaryawanByNik(nikInput) {
+      const target = normalizeKey(nikInput);
+      if (!target) return null;
+      return appState.masterKaryawan.find((k) => normalizeKey(k.nik) === target) || null;
+    }
+
+    function findTokoByKdtk(kdtkInput) {
+      const target = normalizeKey(kdtkInput);
+      if (!target) return null;
+      return appState.masterToko.find((t) => normalizeKey(t.kdtk) === target) || null;
+    }
+
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
       if (!container) return;
@@ -848,64 +1022,79 @@
         success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
         error: 'bg-rose-900 text-rose-50 border-rose-700',
         warning: 'bg-amber-900 text-amber-50 border-amber-700',
-        info: 'bg-slate-900 text-white border-slate-700'
+        info: 'bg-slate-900 text-slate-50 border-slate-700'
       };
 
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition transform ${styles[type] || styles.info}`;
-      el.textContent = message;
-      container.appendChild(el);
+      const toast = document.createElement('div');
+      toast.className = `px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
 
       setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(-6px)';
-        setTimeout(() => el.remove(), 250);
-      }, 3600);
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
     }
 
     /**
-     * Normalisasi string kunci NIK / KDTK agar pencarian konsisten.
+     * Mengonversi satu komponen koordinat DMS (misal: 7°47'57.82"S atau 110°23'5.20"E)
+     * menjadi angka desimal bertanda (+ / -).
      */
-    function normalizeKey(val) {
-      return String(val ?? '').trim().toLowerCase();
-    }
+    function parseDmsComponent(dmsText) {
+      const clean = String(dmsText ?? '').trim();
+      if (!clean) return null;
 
-    /**
-     * Mencari data karyawan berdasarkan NIK yang diketik user (mendukung angka / string / leading zero).
-     */
-    function findKaryawanByNik(nikRaw) {
-      const target = normalizeKey(nikRaw);
-      if (!target) return null;
+      const dirMatch = clean.match(/[NSEW]/i);
+      const hemi = dirMatch ? dirMatch[0].toUpperCase() : '';
+      const numbers = clean.match(/-?\d+(?:\.\d+)?/g);
+      if (!numbers || !numbers.length) return null;
 
-      let found = appState.masterKaryawan.find((k) => normalizeKey(k.nik) === target);
-      if (found) return found;
+      const deg = Math.abs(parseFloat(numbers[0]));
+      const min = numbers[1] !== undefined ? Math.abs(parseFloat(numbers[1])) : 0;
+      const sec = numbers[2] !== undefined ? Math.abs(parseFloat(numbers[2])) : 0;
 
-      const targetDigits = target.replace(/\D+/g, '');
-      if (targetDigits) {
-        found = appState.masterKaryawan.find((k) => {
-          const itemDigits = String(k.nik ?? '').replace(/\D+/g, '');
-          if (!itemDigits) return false;
-          return itemDigits === targetDigits || Number(itemDigits) === Number(targetDigits);
-        });
+      if ([deg, min, sec].some((n) => Number.isNaN(n))) return null;
+
+      let decimal = deg + min / 60 + sec / 3600;
+      if (hemi === 'S' || hemi === 'W' || parseFloat(numbers[0]) < 0) {
+        decimal = -decimal;
       }
-      return found || null;
+      return decimal;
     }
 
     /**
-     * Mencari data toko berdasarkan KDTK.
-     */
-    function findTokoByKdtk(kdtkRaw) {
-      const target = normalizeKey(kdtkRaw);
-      if (!target) return null;
-      return appState.masterToko.find((t) => normalizeKey(t.kdtk) === target) || null;
-    }
-
-    /**
-     * Parsing koordinat "lat, lng" menjadi objek { lat, lng }.
+     * Parsing koordinat format desimal ("lat, lng") maupun format DMS
+     * (seperti 7°47'57.82"S 110°23'5.20"E) menjadi objek { lat, lng }.
      */
     function parseCoordinates(coordStr) {
       if (!coordStr) return null;
-      const parts = String(coordStr)
+      const raw = String(coordStr).trim();
+      if (!raw) return null;
+
+      // Cek format DMS berarah N/S/E/W terlebih dahulu
+      const dmsParts = raw.match(/-?\d+(?:[°d:\s]+[^NSEW\s,;]*)?\s*[NSEW]/gi);
+      if (dmsParts && dmsParts.length >= 2) {
+        let lat = null;
+        let lng = null;
+
+        dmsParts.forEach((part) => {
+          const val = parseDmsComponent(part);
+          if (val === null) return;
+          if (/[NS]$/i.test(part.trim())) {
+            lat = val;
+          } else if (/[EW]$/i.test(part.trim())) {
+            lng = val;
+          }
+        });
+
+        if (lat !== null && lng !== null && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+          return { lat, lng };
+        }
+      }
+
+      // Fallback ke format desimal "lat, lng"
+      const parts = raw
         .split(/[,\s;]+/)
         .map((s) => s.trim())
         .filter(Boolean);
@@ -1719,32 +1908,6 @@
         }
       }
 
-      // Tabel Rekap Per Personil
-      const summaryBody = document.getElementById('personilSummaryTableBody');
-      if (summaryBody) {
-        summaryBody.innerHTML = filteredStats.length
-          ? filteredStats
-              .map(
-                (p) => `
-                  <tr class="hover:bg-slate-50">
-                    <td class="py-2.5 px-3">
-                      <div class="font-semibold text-slate-900">${escapeHtml(p.nama)}</div>
-                      <div class="text-[11px] font-mono text-slate-400">${escapeHtml(p.nik)}</div>
-                    </td>
-                    <td class="py-2.5 px-2 text-center font-bold text-emerald-700">${p.tepatWaktu}</td>
-                    <td class="py-2.5 px-2 text-center font-bold text-rose-700">${p.terlambat}</td>
-                    <td class="py-2.5 px-2 text-center">
-                      <button type="button" onclick="downloadSinglePersonilCSV('${escapeAttr(p.nik)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold transition">
-                        CSV
-                      </button>
-                    </td>
-                  </tr>
-                `
-              )
-              .join('')
-          : '<tr><td colspan="4" class="py-6 text-center text-slate-400">Tidak ada data personil</td></tr>';
-      }
-
       // Tabel Log Presensi Terbaru (Terbaru di Atas)
       const logsBody = document.getElementById('dashboardLogsTableBody');
       if (logsBody) {
@@ -1917,6 +2080,8 @@
         if (dbInput) dbInput.value = appState.dbName;
         if (gasInput) gasInput.value = appState.gasUrl;
         renderMasterJadwalTable();
+        renderMasterKaryawanTable();
+        renderMasterTokoTable();
         refreshMasterDatalistsAndPreviews();
       }
     }
@@ -1941,7 +2106,7 @@
     }
 
     function switchAdminMenu(menuKey) {
-      ['db', 'password', 'jadwal'].forEach((key) => {
+      ['db', 'password', 'jadwal', 'karyawan', 'toko'].forEach((key) => {
         const sec = document.getElementById(`admin-section-${key}`);
         const btn = document.getElementById(`admin-menu-${key}`);
         if (sec) sec.classList.toggle('hidden', key !== menuKey);
@@ -1955,6 +2120,10 @@
 
       if (menuKey === 'jadwal') {
         renderMasterJadwalTable();
+      } else if (menuKey === 'karyawan') {
+        renderMasterKaryawanTable();
+      } else if (menuKey === 'toko') {
+        renderMasterTokoTable();
       }
     }
 
@@ -2122,6 +2291,259 @@
     }
 
     /**
+     * Menambah / memperbarui data Master Karyawan.
+     */
+    function resetMasterKaryawanForm() {
+      const nikEl = document.getElementById('masterKarNikInput');
+      const namaEl = document.getElementById('masterKarNamaInput');
+      const koordEl = document.getElementById('masterKarKoordInput');
+      if (nikEl) nikEl.value = '';
+      if (namaEl) namaEl.value = '';
+      if (koordEl) koordEl.value = '';
+    }
+
+    async function handleSaveMasterKaryawan(event) {
+      event.preventDefault();
+      const nik = document.getElementById('masterKarNikInput').value.trim();
+      const nama = document.getElementById('masterKarNamaInput').value.trim();
+      const koordinatRumah = document.getElementById('masterKarKoordInput').value.trim();
+
+      if (!nik || !nama) {
+        showToast('NIK dan Nama karyawan wajib diisi.', 'warning');
+        return;
+      }
+
+      const newKar = { nik, nama, koordinatRumah };
+      const idx = appState.masterKaryawan.findIndex((k) => normalizeKey(k.nik) === normalizeKey(nik));
+      if (idx >= 0) {
+        appState.masterKaryawan[idx] = newKar;
+      } else {
+        appState.masterKaryawan.push(newKar);
+      }
+
+      saveLocalState();
+      renderMasterKaryawanTable();
+      refreshMasterDatalistsAndPreviews();
+      renderDashboard();
+
+      if (appState.gasUrl) {
+        try {
+          await fetch(appState.gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'upsertKaryawan',
+              payload: newKar
+            })
+          });
+        } catch (err) {
+          console.warn('Gagal sinkron Master Karyawan ke Spreadsheet:', err);
+        }
+      }
+
+      resetMasterKaryawanForm();
+      showToast('Data Master Karyawan berhasil disimpan.', 'success');
+    }
+
+    function editMasterKaryawanRow(nik) {
+      const found = appState.masterKaryawan.find((k) => normalizeKey(k.nik) === normalizeKey(nik));
+      if (!found) return;
+      document.getElementById('masterKarNikInput').value = found.nik;
+      document.getElementById('masterKarNamaInput').value = found.nama;
+      document.getElementById('masterKarKoordInput').value = found.koordinatRumah || '';
+      showToast(`Memuat data karyawan ${found.nama} (${found.nik}) ke form.`, 'info');
+    }
+
+    function deleteMasterKaryawanRow(nik) {
+      appState.masterKaryawan = appState.masterKaryawan.filter((k) => normalizeKey(k.nik) !== normalizeKey(nik));
+      saveLocalState();
+      renderMasterKaryawanTable();
+      refreshMasterDatalistsAndPreviews();
+      renderDashboard();
+      showToast(`Karyawan NIK ${nik} dihapus dari daftar lokal.`, 'info');
+    }
+
+    function changeMasterKaryawanPage(delta) {
+      appState.masterKaryawanPage = Math.max(1, appState.masterKaryawanPage + delta);
+      renderMasterKaryawanTable();
+    }
+
+    function renderMasterKaryawanTable() {
+      const tbody = document.getElementById('masterKaryawanTableBody');
+      if (!tbody) return;
+
+      const totalItems = appState.masterKaryawan.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE_MASTER));
+      if (appState.masterKaryawanPage > totalPages) {
+        appState.masterKaryawanPage = totalPages;
+      }
+
+      const startIdx = (appState.masterKaryawanPage - 1) * ITEMS_PER_PAGE_MASTER;
+      const pagedItems = appState.masterKaryawan.slice(startIdx, startIdx + ITEMS_PER_PAGE_MASTER);
+
+      const pageInfoEl = document.getElementById('masterKaryawanPageInfo');
+      const prevBtn = document.getElementById('prevMasterKaryawanPageBtn');
+      const nextBtn = document.getElementById('nextMasterKaryawanPageBtn');
+
+      if (pageInfoEl) {
+        pageInfoEl.textContent = `Halaman ${appState.masterKaryawanPage} dari ${totalPages} (${totalItems} data • maks. ${ITEMS_PER_PAGE_MASTER}/halaman)`;
+      }
+      if (prevBtn) prevBtn.disabled = appState.masterKaryawanPage <= 1;
+      if (nextBtn) nextBtn.disabled = appState.masterKaryawanPage >= totalPages;
+
+      tbody.innerHTML = pagedItems.length
+        ? pagedItems
+            .map(
+              (k) => `
+                <tr class="hover:bg-slate-50">
+                  <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(k.nik)}</td>
+                  <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(k.nama)}</td>
+                  <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${escapeHtml(k.koordinatRumah || '-')}</td>
+                  <td class="py-2.5 px-3 text-center space-x-1.5 whitespace-nowrap">
+                    <button type="button" onclick="editMasterKaryawanRow('${escapeAttr(k.nik)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold">
+                      Edit
+                    </button>
+                    <button type="button" onclick="deleteMasterKaryawanRow('${escapeAttr(k.nik)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">
+                      Hapus
+                    </button>
+                  </td>
+                </tr>
+              `
+            )
+            .join('')
+        : '<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada data Master Karyawan</td></tr>';
+    }
+
+    /**
+     * Menambah / memperbarui data Master Toko.
+     */
+    function resetMasterTokoForm() {
+      const kdtkEl = document.getElementById('masterTokoKdtkInput');
+      const namaEl = document.getElementById('masterTokoNamaInput');
+      const koordEl = document.getElementById('masterTokoKoordInput');
+      if (kdtkEl) kdtkEl.value = '';
+      if (namaEl) namaEl.value = '';
+      if (koordEl) koordEl.value = '';
+    }
+
+    async function handleSaveMasterToko(event) {
+      event.preventDefault();
+      const kdtk = document.getElementById('masterTokoKdtkInput').value.trim().toUpperCase();
+      const namaToko = document.getElementById('masterTokoNamaInput').value.trim();
+      const koordinat = document.getElementById('masterTokoKoordInput').value.trim();
+
+      if (!kdtk || !namaToko || !koordinat) {
+        showToast('KDTK, Nama Toko, dan Koordinat wajib diisi.', 'warning');
+        return;
+      }
+
+      if (!parseCoordinates(koordinat)) {
+        showToast('Format koordinat tidak valid. Gunakan format desimal atau DMS (contoh: 7°47\'57.82"S 110°23\'5.20"E).', 'warning');
+        return;
+      }
+
+      const newToko = { kdtk, namaToko, koordinat };
+      const idx = appState.masterToko.findIndex((t) => normalizeKey(t.kdtk) === normalizeKey(kdtk));
+      if (idx >= 0) {
+        appState.masterToko[idx] = newToko;
+      } else {
+        appState.masterToko.push(newToko);
+      }
+
+      saveLocalState();
+      renderMasterTokoTable();
+      refreshMasterDatalistsAndPreviews();
+
+      if (appState.gasUrl) {
+        try {
+          await fetch(appState.gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'upsertToko',
+              payload: newToko
+            })
+          });
+        } catch (err) {
+          console.warn('Gagal sinkron Master Toko ke Spreadsheet:', err);
+        }
+      }
+
+      resetMasterTokoForm();
+      showToast('Data Master Toko berhasil disimpan.', 'success');
+    }
+
+    function editMasterTokoRow(kdtk) {
+      const found = appState.masterToko.find((t) => normalizeKey(t.kdtk) === normalizeKey(kdtk));
+      if (!found) return;
+      document.getElementById('masterTokoKdtkInput').value = found.kdtk;
+      document.getElementById('masterTokoNamaInput').value = found.namaToko;
+      document.getElementById('masterTokoKoordInput').value = found.koordinat || '';
+      showToast(`Memuat data toko ${found.namaToko} (${found.kdtk}) ke form.`, 'info');
+    }
+
+    function deleteMasterTokoRow(kdtk) {
+      appState.masterToko = appState.masterToko.filter((t) => normalizeKey(t.kdtk) !== normalizeKey(kdtk));
+      saveLocalState();
+      renderMasterTokoTable();
+      refreshMasterDatalistsAndPreviews();
+      showToast(`Toko KDTK ${kdtk} dihapus dari daftar lokal.`, 'info');
+    }
+
+    function changeMasterTokoPage(delta) {
+      appState.masterTokoPage = Math.max(1, appState.masterTokoPage + delta);
+      renderMasterTokoTable();
+    }
+
+    function renderMasterTokoTable() {
+      const tbody = document.getElementById('masterTokoTableBody');
+      if (!tbody) return;
+
+      const totalItems = appState.masterToko.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE_MASTER));
+      if (appState.masterTokoPage > totalPages) {
+        appState.masterTokoPage = totalPages;
+      }
+
+      const startIdx = (appState.masterTokoPage - 1) * ITEMS_PER_PAGE_MASTER;
+      const pagedItems = appState.masterToko.slice(startIdx, startIdx + ITEMS_PER_PAGE_MASTER);
+
+      const pageInfoEl = document.getElementById('masterTokoPageInfo');
+      const prevBtn = document.getElementById('prevMasterTokoPageBtn');
+      const nextBtn = document.getElementById('nextMasterTokoPageBtn');
+
+      if (pageInfoEl) {
+        pageInfoEl.textContent = `Halaman ${appState.masterTokoPage} dari ${totalPages} (${totalItems} data • maks. ${ITEMS_PER_PAGE_MASTER}/halaman)`;
+      }
+      if (prevBtn) prevBtn.disabled = appState.masterTokoPage <= 1;
+      if (nextBtn) nextBtn.disabled = appState.masterTokoPage >= totalPages;
+
+      tbody.innerHTML = pagedItems.length
+        ? pagedItems
+            .map(
+              (t) => `
+                <tr class="hover:bg-slate-50">
+                  <td class="py-2.5 px-3 font-mono text-xs font-bold">${escapeHtml(t.kdtk)}</td>
+                  <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(t.namaToko)}</td>
+                  <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${escapeHtml(t.koordinat || '-')}</td>
+                  <td class="py-2.5 px-3 text-center space-x-1.5 whitespace-nowrap">
+                    <button type="button" onclick="editMasterTokoRow('${escapeAttr(t.kdtk)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold">
+                      Edit
+                    </button>
+                    <button type="button" onclick="deleteMasterTokoRow('${escapeAttr(t.kdtk)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">
+                      Hapus
+                    </button>
+                  </td>
+                </tr>
+              `
+            )
+            .join('')
+        : '<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada data Master Toko</td></tr>';
+    }
+
+    /**
      * Sinkronisasi data dari Google Apps Script Spreadsheet (JSONP agar lintas device lancar).
      */
     function fetchJsonp_(url) {
@@ -2221,6 +2643,8 @@
         renderRecentLogs();
         renderDashboard();
         renderMasterJadwalTable();
+        renderMasterKaryawanTable();
+        renderMasterTokoTable();
 
         if (badge) {
           badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800';
@@ -2280,6 +2704,8 @@
       refreshMasterDatalistsAndPreviews();
       renderRecentLogs();
       renderDashboard();
+      renderMasterKaryawanTable();
+      renderMasterTokoTable();
       updateClockAndCutoffUI();
       setInterval(updateClockAndCutoffUI, 1000);
 
