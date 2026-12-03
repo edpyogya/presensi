@@ -84,6 +84,9 @@
                             <span id="db-mode-badge" class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                                 Spreadsheet Sync
                             </span>
+                            <span id="db-conn-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                Menghubungkan...
+                            </span>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                             <i data-lucide="clock" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i>
@@ -504,7 +507,13 @@
 
             <!-- Tabel Rekap Personil & Jadwal Bulan Berjalan -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
-                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-4">Rekapitulasi Kehadiran &amp; Jadwal Per Personil</h3>
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Rekapitulasi Kehadiran &amp; Jadwal Per Personil</h3>
+                    <div class="relative w-full sm:w-64">
+                        <input type="text" id="rekap-search" oninput="onRekapSearchChange()" placeholder="Cari NIK atau Nama Personil..."
+                            class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition">
+                    </div>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse text-xs sm:text-sm">
                         <thead>
@@ -523,6 +532,17 @@
                             <!-- Diisi JS -->
                         </tbody>
                     </table>
+                </div>
+                <div id="dashboard-rekap-pagination" class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+                    <span id="dashboard-rekap-page-info" class="text-slate-500 dark:text-slate-400 font-medium">Hal 1 / 1</span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="btn-prev-rekap-rows" onclick="changeRekapRowsPage(-1)" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed font-semibold transition">
+                            Prev
+                        </button>
+                        <button type="button" id="btn-next-rekap-rows" onclick="changeRekapRowsPage(1)" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed font-semibold transition">
+                            Next
+                        </button>
+                    </div>
                 </div>
             </div>
         </section>
@@ -547,7 +567,6 @@
                         </label>
                         <input type="password" id="admin-password-input" required placeholder="Masukkan password admin"
                             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1.5">Password default: <code class="font-mono font-semibold text-blue-600 dark:text-blue-400">admin123</code></p>
                     </div>
                     <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow transition">
                         Masuk Panel Admin
@@ -630,6 +649,9 @@
                                 <button type="button" onclick="copyAppsScriptTemplate()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                                     Salin Kode Apps Script
                                 </button>
+                                <button type="button" onclick="downloadAppsScriptFile()" class="px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition">
+                                    Unduh Code.gs
+                                </button>
                             </div>
                         </form>
                     </div>
@@ -661,6 +683,52 @@
                                 Perbarui Password
                             </button>
                         </form>
+                    </div>
+
+                    <!-- Seting Code Database (Google Apps Script untuk PresensiLapangan) -->
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="file-code-2" class="w-5 h-5 text-indigo-600"></i>
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Seting Code Database (Google Apps Script)</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                                        Kode backend spreadsheet <code class="font-mono">PresensiLapangan</code>: auto-buat sheet &amp; header, simpan foto ke folder satu direktori spreadsheet, serta sinkronisasi data.
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="refreshAppsScriptPreview()" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1.5">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                    <span>Refresh Kode</span>
+                                </button>
+                                <button type="button" onclick="copyAppsScriptTemplate()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Salin Kode</span>
+                                </button>
+                                <button type="button" onclick="downloadAppsScriptFile()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                    <span>Unduh Code.gs</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+                            <div>
+                                <p class="font-bold text-slate-800 dark:text-white mb-1">1. Buka Apps Script</p>
+                                <p class="text-slate-500 dark:text-slate-400">Di Google Sheet <span class="font-mono">PresensiLapangan</span>, klik menu <strong>Extensions &rarr; Apps Script</strong>, lalu tempelkan kode di bawah.</p>
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-800 dark:text-white mb-1">2. Deploy Web App</p>
+                                <p class="text-slate-500 dark:text-slate-400">Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong>, set <em>Execute as: Me</em> &amp; <em>Who has access: Anyone</em>, lalu salin URL ke form Seting Database.</p>
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-800 dark:text-white mb-1">3. Struktur Sheet &amp; Foto</p>
+                                <p class="text-slate-500 dark:text-slate-400">Otomatis membuat sheet <span class="font-mono">MasterToko</span>, <span class="font-mono">MasterKaryawan</span>, <span class="font-mono">MasterJadwal</span>, <span class="font-mono">LogPresensi</span> &amp; folder foto.</p>
+                            </div>
+                        </div>
+
+                        <pre id="apps-script-code-preview" class="p-4 rounded-xl bg-slate-950 text-slate-100 font-mono text-[11px] sm:text-xs overflow-x-auto max-h-96 border border-slate-800 leading-relaxed"></pre>
                     </div>
                 </div>
 
@@ -920,6 +988,7 @@
         // KONFIGURASI & STATE APLIKASI (DATABASE: PresensiLapangan)
         // =========================================================================
         const STORAGE_KEY = 'PresensiLapangan_DB_v1';
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzZImTX9Iq8HLbDcOEYSQTL0__F7tj6ZFl37BXxDs7B6JLwOgI7QIGWLYhldGcLkGG4/exec';
         const GEOFENCE_MAX_METERS = 30;
         const CUTOFF_MINUTES = 8 * 60; // 08:00 = 480 menit sejak 00:00
 
@@ -928,7 +997,7 @@
             settings: {
                 dbName: 'PresensiLapangan',
                 photoFolder: 'PresensiLapangan/Foto_Presensi',
-                gasUrl: '',
+                gasUrl: DEFAULT_GAS_URL,
                 sheetId: '',
                 adminPasswordHash: btoa('admin123')
             },
@@ -1001,6 +1070,10 @@
         let miniChartsPage = 1;
         let miniChartSearchQuery = '';
         let latestPersonilCardsData = [];
+        const REKAP_ROWS_PER_PAGE = 5;
+        let rekapRowsPage = 1;
+        let rekapSearchQuery = '';
+        let latestRekapRowsData = [];
 
         // =========================================================================
         // UTILITAS DATABASE, WAKTU, NOTIFIKASI & SANITASI
@@ -1014,8 +1087,12 @@
                     return cloned;
                 }
                 const parsed = JSON.parse(raw);
+                const mergedSettings = { ...DEFAULT_DB.settings, ...(parsed.settings || {}) };
+                if (!mergedSettings.gasUrl || !String(mergedSettings.gasUrl).trim()) {
+                    mergedSettings.gasUrl = DEFAULT_GAS_URL;
+                }
                 return {
-                    settings: { ...DEFAULT_DB.settings, ...(parsed.settings || {}) },
+                    settings: mergedSettings,
                     masterToko: Array.isArray(parsed.masterToko) ? parsed.masterToko : [...DEFAULT_DB.masterToko],
                     masterKaryawan: Array.isArray(parsed.masterKaryawan) ? parsed.masterKaryawan : [...DEFAULT_DB.masterKaryawan],
                     masterJadwal: Array.isArray(parsed.masterJadwal) ? parsed.masterJadwal : [...DEFAULT_DB.masterJadwal],
@@ -1026,13 +1103,19 @@
                 return JSON.parse(JSON.stringify(DEFAULT_DB));
             }
         }
+        function getActiveGasUrl() {
+            const custom = (db && db.settings && db.settings.gasUrl) ? String(db.settings.gasUrl).trim() : '';
+            return custom || DEFAULT_GAS_URL;
+        }
 
-        function saveDatabase() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-            } catch (err) {
-                console.error('Gagal menyimpan database lokal:', err);
-                showToast('Penyimpanan penuh: gagal menyimpan sebagian data lokal.', 'warning');
+        function updateConnectionBadge(stateText, isConnected = true) {
+            const badge = document.getElementById('db-conn-badge');
+            if (!badge) return;
+            badge.textContent = stateText;
+            if (isConnected) {
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
+            } else {
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800';
             }
         }
 
@@ -1662,16 +1745,19 @@
             saveDatabase();
 
             // Kirim ke Google Apps Script jika dikonfigurasi
-            if (db.settings.gasUrl) {
+            const gasEndpoint = getActiveGasUrl();
+            if (gasEndpoint) {
                 try {
-                    await fetch(db.settings.gasUrl, {
+                    await fetch(gasEndpoint, {
                         method: 'POST',
                         mode: 'no-cors',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ action: 'insertLog', data: newLog })
                     });
+                    updateConnectionBadge('Terhubung (Synced)', true);
                 } catch (e) {
                     console.warn('Gagal kirim ke GAS endpoint:', e);
+                    updateConnectionBadge('Offline / Cache', false);
                 }
             }
 
@@ -1841,7 +1927,7 @@
             const actualMasukData = [];
             const targetJadwalData = [];
             const personilCardsData = [];
-            const tbodyRows = [];
+            const rekapRowsData = [];
 
             const allNiks = Array.from(new Set([
                 ...db.masterKaryawan.map((k) => k.nik),
@@ -1875,29 +1961,84 @@
                     jMasuk
                 });
 
-                tbodyRows.push(`
-                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                        <td class="py-3 px-3 font-mono font-semibold">${escapeHtml(nik)}</td>
-                        <td class="py-3 px-3 font-semibold text-slate-900 dark:text-white">${escapeHtml(nama)}</td>
-                        <td class="py-3 px-3 text-center font-medium">${jMasuk} hari</td>
-                        <td class="py-3 px-3 text-center text-slate-500">${jLibur} hari</td>
-                        <td class="py-3 px-3 text-center font-bold text-blue-600 dark:text-blue-400">${pMasuk}</td>
-                        <td class="py-3 px-3 text-center font-bold text-emerald-600 dark:text-emerald-400">${pOntime}</td>
-                        <td class="py-3 px-3 text-center font-bold text-amber-600 dark:text-amber-400">${pLate}</td>
-                        <td class="py-3 px-3 text-center">
-                            <button onclick="downloadPersonilByNik('${escapeHtml(nik)}', '${escapeHtml(selectedMonth)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-xs font-semibold transition">
-                                CSV
-                            </button>
-                        </td>
-                    </tr>
-                `);
+                rekapRowsData.push({
+                    nik,
+                    nama,
+                    jMasuk,
+                    jLibur,
+                    pMasuk,
+                    pOntime,
+                    pLate,
+                    selectedMonth
+                });
             });
 
-            document.getElementById('dashboard-rekap-tbody').innerHTML = tbodyRows.join('') ||
-                `<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data rekap untuk bulan ${escapeHtml(selectedMonth)}.</td></tr>`;
+            latestRekapRowsData = rekapRowsData;
+            renderRekapTable(latestRekapRowsData);
 
             latestPersonilCardsData = personilCardsData;
             renderDashboardCharts(labels, personilCardsData);
+        }
+
+        function changeRekapRowsPage(delta) {
+            rekapRowsPage += delta;
+            renderRekapTable(latestRekapRowsData);
+        }
+
+        function onRekapSearchChange() {
+            rekapSearchQuery = (document.getElementById('rekap-search')?.value || '').trim().toLowerCase();
+            rekapRowsPage = 1;
+            renderRekapTable(latestRekapRowsData);
+        }
+
+        function renderRekapTable(rowsData = []) {
+            const tbodyEl = document.getElementById('dashboard-rekap-tbody');
+            const pageInfoEl = document.getElementById('dashboard-rekap-page-info');
+            const prevBtn = document.getElementById('btn-prev-rekap-rows');
+            const nextBtn = document.getElementById('btn-next-rekap-rows');
+
+            const filteredRows = rowsData.filter((r) => {
+                if (!rekapSearchQuery) return true;
+                return (
+                    String(r.nik || '').toLowerCase().includes(rekapSearchQuery) ||
+                    String(r.nama || '').toLowerCase().includes(rekapSearchQuery)
+                );
+            });
+
+            const totalItems = filteredRows.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / REKAP_ROWS_PER_PAGE));
+            if (rekapRowsPage > totalPages) rekapRowsPage = totalPages;
+            if (rekapRowsPage < 1) rekapRowsPage = 1;
+
+            const selectedMonth = document.getElementById('dash-month-select')?.value || getEffectiveDateTime().bulan;
+            pageInfoEl.textContent = `Hal ${rekapRowsPage} / ${totalPages} (${totalItems} personil)`;
+            prevBtn.disabled = rekapRowsPage <= 1;
+            nextBtn.disabled = rekapRowsPage >= totalPages;
+
+            if (!totalItems) {
+                tbodyEl.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">Tidak ada data rekap yang cocok untuk bulan ${escapeHtml(selectedMonth)}.</td></tr>`;
+                return;
+            }
+
+            const startIdx = (rekapRowsPage - 1) * REKAP_ROWS_PER_PAGE;
+            const pagedRows = filteredRows.slice(startIdx, startIdx + REKAP_ROWS_PER_PAGE);
+
+            tbodyEl.innerHTML = pagedRows.map((r) => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-3 font-mono font-semibold">${escapeHtml(r.nik)}</td>
+                    <td class="py-3 px-3 font-semibold text-slate-900 dark:text-white">${escapeHtml(r.nama)}</td>
+                    <td class="py-3 px-3 text-center font-medium">${r.jMasuk} hari</td>
+                    <td class="py-3 px-3 text-center text-slate-500">${r.jLibur} hari</td>
+                    <td class="py-3 px-3 text-center font-bold text-blue-600 dark:text-blue-400">${r.pMasuk}</td>
+                    <td class="py-3 px-3 text-center font-bold text-emerald-600 dark:text-emerald-400">${r.pOntime}</td>
+                    <td class="py-3 px-3 text-center font-bold text-amber-600 dark:text-amber-400">${r.pLate}</td>
+                    <td class="py-3 px-3 text-center">
+                        <button onclick="downloadPersonilByNik('${escapeHtml(r.nik)}', '${escapeHtml(r.selectedMonth)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-xs font-semibold transition">
+                            CSV
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
         }
 
         function onMiniChartSearchChange() {
@@ -2102,98 +2243,286 @@
         function loadSettingsForm() {
             document.getElementById('cfg-db-name').value = db.settings.dbName || 'PresensiLapangan';
             document.getElementById('cfg-photo-folder').value = db.settings.photoFolder || 'PresensiLapangan/Foto_Presensi';
-            document.getElementById('cfg-gas-url').value = db.settings.gasUrl || '';
+            document.getElementById('cfg-gas-url').value = getActiveGasUrl();
             document.getElementById('cfg-sheet-id').value = db.settings.sheetId || '';
+            refreshAppsScriptPreview();
+        }
+
+        function buildAppsScriptCode() {
+            const dbName = (db.settings.dbName || 'PresensiLapangan').replace(/"/g, '\\"');
+            const rawFolder = db.settings.photoFolder || 'PresensiLapangan/Foto_Presensi';
+            const folderParts = rawFolder.split('/').map((s) => s.trim()).filter(Boolean);
+            const targetFolderName = (folderParts[folderParts.length - 1] || 'Foto_Presensi').replace(/"/g, '\\"');
+            const sheetIdConfig = (db.settings.sheetId || '').trim().replace(/"/g, '\\"');
+
+            return `/**
+ * Seting Code Database Spreadsheet: ${dbName}
+ * Folder Penyimpanan Foto: ${rawFolder}
+ */
+const DB_CONFIG = {
+  dbName: "${dbName}",
+  photoFolderName: "${targetFolderName}",
+  sheetId: "${sheetIdConfig}"
+};
+
+const SHEET_SCHEMAS = {
+  MasterToko: ["KDTK", "Nama Toko", "Koordinat"],
+  MasterKaryawan: ["NIK", "Nama", "Koordinat Rumah"],
+  MasterJadwal: ["nik", "Nama", "Jumlah Masuk", "Jumlah Libur", "Bulan"],
+  LogPresensi: [
+    "tanggal", "jam", "nik", "Nama Personil", "kdtk", "nama toko",
+    "jarak rumah ke toko", "jam kedatangan", "status", "keterangan", "foto", "tujuan"
+  ]
+};
+
+function getTargetSpreadsheet() {
+  if (DB_CONFIG.sheetId) {
+    const cleanId = DB_CONFIG.sheetId.includes("/d/")
+      ? DB_CONFIG.sheetId.split("/d/")[1].split("/")[0]
+      : DB_CONFIG.sheetId;
+    return SpreadsheetApp.openById(cleanId);
+  }
+  return SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function ensureAllSheets(ss) {
+  Object.keys(SHEET_SCHEMAS).forEach(function (sheetName) {
+    let sh = ss.getSheetByName(sheetName);
+    const headers = SHEET_SCHEMAS[sheetName];
+    if (!sh) {
+      sh = ss.insertSheet(sheetName);
+      sh.appendRow(headers);
+    } else if (sh.getLastRow() === 0) {
+      sh.appendRow(headers);
+    }
+  });
+}
+
+function doGet(e) {
+  try {
+    const ss = getTargetSpreadsheet();
+    ensureAllSheets(ss);
+
+    const payload = {
+      ok: true,
+      dbName: DB_CONFIG.dbName,
+      masterToko: readMasterToko(ss),
+      masterKaryawan: readMasterKaryawan(ss),
+      masterJadwal: readMasterJadwal(ss),
+      logPresensi: readLogPresensi(ss)
+    };
+
+    return ContentService
+      .createTextOutput(JSON.stringify(payload))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
+  try {
+    const ss = getTargetSpreadsheet();
+    ensureAllSheets(ss);
+
+    const body = JSON.parse(e.postData.contents || "{}");
+    const action = body.action || "insertLog";
+
+    if (action === "insertLog") {
+      const d = body.data || {};
+      let fotoUrl = d.foto || "";
+
+      if (d.fotoDataUrl && String(d.fotoDataUrl).indexOf("data:image") === 0) {
+        const folder = getOrCreatePhotoFolder(ss, DB_CONFIG.photoFolderName);
+        const base64Data = String(d.fotoDataUrl).split(",")[1];
+        const fileName = (d.id || ("LOG-" + Date.now())) + "_" + (d.nik || "NIK") + "_" + (d.kdtk || "KDTK") + ".jpg";
+        const blob = Utilities.newBlob(Utilities.base64Decode(base64Data), "image/jpeg", fileName);
+        const file = folder.createFile(blob);
+        fotoUrl = file.getUrl();
+      }
+
+      const sheet = ss.getSheetByName("LogPresensi");
+      sheet.appendRow([
+        d.tanggal || "",
+        d.jam || "",
+        d.nik || "",
+        d.namaPersonil || "",
+        d.kdtk || "",
+        d.namaToko || "",
+        d.jarakRumahKeToko || "-",
+        d.jamKedatangan || "",
+        d.status || "",
+        d.keterangan || "-",
+        fotoUrl,
+        d.tujuan || "-"
+      ]);
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getOrCreatePhotoFolder(ss, folderName) {
+  const file = DriveApp.getFileById(ss.getId());
+  const parents = file.getParents();
+  const parentFolder = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
+  const folders = parentFolder.getFoldersByName(folderName);
+  return folders.hasNext() ? folders.next() : parentFolder.createFolder(folderName);
+}
+
+function readRowsAsObjects(ss, sheetName) {
+  const sh = ss.getSheetByName(sheetName);
+  if (!sh) return [];
+  const values = sh.getDataRange().getValues();
+  if (values.length < 2) return [];
+  const headers = values[0].map(function (h) { return String(h).trim(); });
+  return values.slice(1)
+    .filter(function (row) { return row.some(function (cell) { return cell !== ""; }); })
+    .map(function (row) {
+      const obj = {};
+      headers.forEach(function (h, idx) {
+        obj[h] = row[idx];
+      });
+      return obj;
+    });
+}
+
+function readMasterToko(ss) {
+  return readRowsAsObjects(ss, "MasterToko").map(function (r) {
+    return {
+      kdtk: String(r["KDTK"] || r["kdtk"] || "").trim(),
+      namaToko: String(r["Nama Toko"] || r["namaToko"] || "").trim(),
+      koordinat: String(r["Koordinat"] || r["koordinat"] || "").trim()
+    };
+  });
+}
+
+function readMasterKaryawan(ss) {
+  return readRowsAsObjects(ss, "MasterKaryawan").map(function (r) {
+    return {
+      nik: String(r["NIK"] || r["nik"] || "").trim(),
+      nama: String(r["Nama"] || r["nama"] || "").trim(),
+      koordinatRumah: String(r["Koordinat Rumah"] || r["koordinatRumah"] || "").trim()
+    };
+  });
+}
+
+function readMasterJadwal(ss) {
+  return readRowsAsObjects(ss, "MasterJadwal").map(function (r) {
+    return {
+      nik: String(r["nik"] || r["NIK"] || "").trim(),
+      nama: String(r["Nama"] || r["nama"] || "").trim(),
+      jumlahMasuk: Number(r["Jumlah Masuk"] || r["jumlahMasuk"] || 0),
+      jumlahLibur: Number(r["Jumlah Libur"] || r["jumlahLibur"] || 0),
+      bulan: String(r["Bulan"] || r["bulan"] || "").trim()
+    };
+  });
+}
+
+function readLogPresensi(ss) {
+  return readRowsAsObjects(ss, "LogPresensi").map(function (r, i) {
+    return {
+      id: "SHEET-" + (i + 1),
+      tanggal: String(r["tanggal"] || ""),
+      jam: String(r["jam"] || ""),
+      nik: String(r["nik"] || ""),
+      namaPersonil: String(r["Nama Personil"] || r["namaPersonil"] || ""),
+      kdtk: String(r["kdtk"] || ""),
+      namaToko: String(r["nama toko"] || r["namaToko"] || ""),
+      jarakRumahKeToko: String(r["jarak rumah ke toko"] || r["jarakRumahKeToko"] || "-"),
+      jamKedatangan: String(r["jam kedatangan"] || r["jamKedatangan"] || ""),
+      status: String(r["status"] || ""),
+      keterangan: String(r["keterangan"] || "-"),
+      foto: String(r["foto"] || ""),
+      fotoDataUrl: "",
+      tujuan: String(r["tujuan"] || "-")
+    };
+  }).reverse();
+}`;
+        }
+
+        function refreshAppsScriptPreview() {
+            const previewEl = document.getElementById('apps-script-code-preview');
+            if (previewEl) {
+                previewEl.textContent = buildAppsScriptCode();
+            }
         }
 
         function saveDatabaseSettings(event) {
             event.preventDefault();
             db.settings.dbName = document.getElementById('cfg-db-name').value.trim() || 'PresensiLapangan';
             db.settings.photoFolder = document.getElementById('cfg-photo-folder').value.trim() || 'PresensiLapangan/Foto_Presensi';
-            db.settings.gasUrl = document.getElementById('cfg-gas-url').value.trim();
+            db.settings.gasUrl = document.getElementById('cfg-gas-url').value.trim() || DEFAULT_GAS_URL;
             db.settings.sheetId = document.getElementById('cfg-sheet-id').value.trim();
             saveDatabase();
+            refreshAppsScriptPreview();
+            syncFromSpreadsheet(true);
             showToast('Seting database & folder foto berhasil disimpan!', 'success');
         }
 
-        async function syncFromSpreadsheet() {
-            if (!db.settings.gasUrl) {
-                showToast('URL Google Apps Script belum diisi. Data tersimpan lokal di browser.', 'info');
+        async function syncFromSpreadsheet(silent = false) {
+            const endpoint = getActiveGasUrl();
+            if (!endpoint) {
+                updateConnectionBadge('Lokal', false);
+                if (!silent) showToast('URL Google Apps Script belum diisi.', 'info');
                 return;
             }
             try {
-                const res = await fetch(db.settings.gasUrl);
+                updateConnectionBadge('Menyinkronkan...', true);
+                const res = await fetch(endpoint, { cache: 'no-store' });
                 const data = await res.json();
-                if (data.masterToko) db.masterToko = data.masterToko;
-                if (data.masterKaryawan) db.masterKaryawan = data.masterKaryawan;
-                if (data.masterJadwal) db.masterJadwal = data.masterJadwal;
-                if (data.logPresensi) db.logPresensi = data.logPresensi;
+                if (data.ok === false) {
+                    throw new Error(data.error || 'Respons GAS gagal');
+                }
+                if (Array.isArray(data.masterToko) && data.masterToko.length > 0) db.masterToko = data.masterToko;
+                if (Array.isArray(data.masterKaryawan) && data.masterKaryawan.length > 0) db.masterKaryawan = data.masterKaryawan;
+                if (Array.isArray(data.masterJadwal) && data.masterJadwal.length > 0) db.masterJadwal = data.masterJadwal;
+                if (Array.isArray(data.logPresensi)) db.logPresensi = data.logPresensi;
                 saveDatabase();
                 populateDatalists();
                 renderRecentLogs();
                 renderDashboard();
                 renderAdminTables();
-                showToast('Sinkronisasi data dengan Spreadsheet berhasil!', 'success');
+                updateConnectionBadge('Terhubung', true);
+                if (!silent) showToast('Sinkronisasi data dengan Spreadsheet berhasil!', 'success');
             } catch (err) {
-                console.error(err);
-                showToast('Gagal sinkronisasi: periksa URL Apps Script & izin akses.', 'error');
+                console.warn('Auto/Manual sync error:', err);
+                updateConnectionBadge('Cache Lokal', false);
+                if (!silent) showToast('Gagal sinkronisasi: periksa akses Web App (Anyone) & koneksi.', 'error');
             }
         }
 
         function copyAppsScriptTemplate() {
-            const scriptCode = `// Tempelkan kode ini di Extensions > Apps Script pada Google Spreadsheet PresensiLapangan
-function doGet(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  return ContentService.createTextOutput(JSON.stringify({
-    masterToko: readSheet(ss, 'MasterToko'),
-    masterKaryawan: readSheet(ss, 'MasterKaryawan'),
-    masterJadwal: readSheet(ss, 'MasterJadwal'),
-    logPresensi: readSheet(ss, 'LogPresensi')
-  })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  const body = JSON.parse(e.postData.contents);
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (body.action === 'insertLog') {
-    const d = body.data;
-    const folder = getOrCreateFolder('Foto_LogPresensi');
-    if (d.fotoDataUrl && d.fotoDataUrl.startsWith('data:image')) {
-      const base64 = d.fotoDataUrl.split(',')[1];
-      const blob = Utilities.newBlob(Utilities.base64Decode(base64), 'image/jpeg', d.id + '.jpg');
-      const file = folder.createFile(blob);
-      d.foto = file.getUrl();
-    }
-    const sheet = ss.getSheetByName('LogPresensi') || ss.insertSheet('LogPresensi');
-    sheet.appendRow([
-      d.tanggal, d.jam, d.nik, d.namaPersonil, d.kdtk, d.namaToko,
-      d.jarakRumahKeToko, d.jamKedatangan, d.status, d.keterangan, d.foto
-    ]);
-  }
-  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function getOrCreateFolder(name) {
-  const parent = DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId()).getParents().next();
-  const iter = parent.getFoldersByName(name);
-  return iter.hasNext() ? iter.next() : parent.createFolder(name);
-}
-
-function readSheet(ss, name) {
-  const sh = ss.getSheetByName(name);
-  if (!sh) return [];
-  const vals = sh.getDataRange().getValues();
-  if (vals.length < 2) return [];
-  const keys = vals[0];
-  return vals.slice(1).map((r) => Object.fromEntries(keys.map((k, i) => [k, r[i]])));
-}`;
+            const scriptCode = buildAppsScriptCode();
             const ta = document.createElement('textarea');
             ta.value = scriptCode;
             document.body.appendChild(ta);
             ta.select();
             document.execCommand('copy');
             document.body.removeChild(ta);
-            showToast('Template kode Google Apps Script berhasil disalin!', 'success');
+            showToast('Kode Google Apps Script berhasil disalin!', 'success');
+        }
+
+        function downloadAppsScriptFile() {
+            const scriptCode = buildAppsScriptCode();
+            const blob = new Blob([scriptCode], { type: 'text/javascript;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Code.gs';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File Code.gs berhasil diunduh.', 'success');
         }
 
         function updateAdminPassword(event) {
@@ -2562,6 +2891,8 @@ function readSheet(ss, name) {
             refreshGPS();
             renderRecentLogs();
             renderDashboard();
+            syncFromSpreadsheet(true);
+            setInterval(() => syncFromSpreadsheet(true), 60000);
         });
     </script>
 </body>
