@@ -1103,6 +1103,16 @@
                 return JSON.parse(JSON.stringify(DEFAULT_DB));
             }
         }
+
+        function saveDatabase() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            } catch (err) {
+                console.error('Gagal menyimpan database lokal:', err);
+                showToast('Gagal menyimpan perubahan ke penyimpanan lokal.', 'error');
+            }
+        }
+
         function getActiveGasUrl() {
             const custom = (db && db.settings && db.settings.gasUrl) ? String(db.settings.gasUrl).trim() : '';
             return custom || DEFAULT_GAS_URL;
@@ -2545,6 +2555,26 @@ function readLogPresensi(ss) {
             showToast('Password admin berhasil diperbarui!', 'success');
         }
 
+        async function pushMasterSyncToSheet(masterType, records) {
+            const endpoint = getActiveGasUrl();
+            if (!endpoint) return;
+            try {
+                await fetch(endpoint, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'syncMaster',
+                        masterType: masterType,
+                        data: records
+                    })
+                });
+                updateConnectionBadge('Terhubung (Synced)', true);
+            } catch (err) {
+                console.warn('Gagal sinkronisasi master ke sheet:', err);
+            }
+        }
+
         // CRUD Master Toko
         function fillTokoWithCurrentGPS() {
             if (!currentGPS) {
@@ -2560,6 +2590,11 @@ function readLogPresensi(ss) {
             const namaToko = document.getElementById('toko-nama').value.trim();
             const rawCoord = document.getElementById('toko-coord').value.trim();
 
+            if (!kdtk || !namaToko) {
+                showToast('KDTK dan Nama Toko wajib diisi!', 'error');
+                return;
+            }
+
             const parsed = parseCoordinates(rawCoord);
             if (!parsed) {
                 showToast('Format koordinat DMS tidak valid. Contoh: 7°46\'12.7"S, 110°22\'39.0"E', 'error');
@@ -2568,11 +2603,24 @@ function readLogPresensi(ss) {
             const koordinat = formatCoordinatesDMS(parsed.lat, parsed.lng);
 
             if (editingTokoNikOrCode) {
-                const idx = db.masterToko.findIndex((t) => t.kdtk === editingTokoNikOrCode);
-                if (idx >= 0) db.masterToko[idx] = { kdtk, namaToko, koordinat };
-                showToast('Data Master Toko berhasil diperbarui.', 'success');
+                const targetKdtk = String(editingTokoNikOrCode).trim().toUpperCase();
+                const duplicateOther = db.masterToko.some(
+                    (t) => String(t.kdtk || '').trim().toUpperCase() === kdtk && String(t.kdtk || '').trim().toUpperCase() !== targetKdtk
+                );
+                if (duplicateOther) {
+                    showToast('KDTK baru sudah digunakan oleh toko lain!', 'warning');
+                    return;
+                }
+                const idx = db.masterToko.findIndex((t) => String(t.kdtk || '').trim().toUpperCase() === targetKdtk);
+                if (idx >= 0) {
+                    db.masterToko[idx] = { kdtk, namaToko, koordinat };
+                    showToast('Data Master Toko berhasil diperbarui.', 'success');
+                } else {
+                    db.masterToko.push({ kdtk, namaToko, koordinat });
+                    showToast('Data Master Toko berhasil ditambahkan.', 'success');
+                }
             } else {
-                const exists = db.masterToko.some((t) => t.kdtk.toUpperCase() === kdtk);
+                const exists = db.masterToko.some((t) => String(t.kdtk || '').trim().toUpperCase() === kdtk);
                 if (exists) {
                     showToast('KDTK sudah terdaftar! Gunakan tombol Edit untuk mengubah.', 'warning');
                     return;
@@ -2582,6 +2630,7 @@ function readLogPresensi(ss) {
             }
 
             saveDatabase();
+            pushMasterSyncToSheet('masterToko', db.masterToko);
             resetTokoForm();
             populateDatalists();
             renderAdminTables();
@@ -2589,20 +2638,36 @@ function readLogPresensi(ss) {
         }
 
         function editMasterToko(kdtk) {
-            const item = db.masterToko.find((t) => t.kdtk === kdtk);
-            if (!item) return;
+            const targetKdtk = String(kdtk || '').trim().toUpperCase();
+            const item = db.masterToko.find((t) => String(t.kdtk || '').trim().toUpperCase() === targetKdtk);
+            if (!item) {
+                showToast('Data toko tidak ditemukan.', 'error');
+                return;
+            }
             editingTokoNikOrCode = item.kdtk;
             document.getElementById('toko-kdtk').value = item.kdtk;
             document.getElementById('toko-nama').value = item.namaToko;
             document.getElementById('toko-coord').value = item.koordinat;
             document.getElementById('btn-save-toko').textContent = 'Update Toko';
+            document.getElementById('toko-nama').focus();
         }
 
         function deleteMasterToko(kdtk) {
-            db.masterToko = db.masterToko.filter((t) => t.kdtk !== kdtk);
+            const targetKdtk = String(kdtk || '').trim().toUpperCase();
+            const beforeLen = db.masterToko.length;
+            db.masterToko = db.masterToko.filter((t) => String(t.kdtk || '').trim().toUpperCase() !== targetKdtk);
+            if (db.masterToko.length === beforeLen) {
+                showToast('Data toko tidak ditemukan untuk dihapus.', 'error');
+                return;
+            }
+            if (editingTokoNikOrCode && String(editingTokoNikOrCode).trim().toUpperCase() === targetKdtk) {
+                resetTokoForm();
+            }
             saveDatabase();
+            pushMasterSyncToSheet('masterToko', db.masterToko);
             populateDatalists();
             renderAdminTables();
+            evaluateGeofence();
             showToast('Data toko dihapus.', 'info');
         }
 
@@ -2621,6 +2686,11 @@ function readLogPresensi(ss) {
             const nama = document.getElementById('kar-nama').value.trim();
             const rawCoord = document.getElementById('kar-coord').value.trim();
 
+            if (!nik || !nama) {
+                showToast('NIK dan Nama Karyawan wajib diisi!', 'error');
+                return;
+            }
+
             const parsed = parseCoordinates(rawCoord);
             if (!parsed) {
                 showToast('Format koordinat rumah DMS tidak valid. Contoh: 7°46\'55.2"S, 110°21\'54.0"E', 'error');
@@ -2629,12 +2699,25 @@ function readLogPresensi(ss) {
             const koordinatRumah = formatCoordinatesDMS(parsed.lat, parsed.lng);
 
             if (editingKarNik) {
-                const idx = db.masterKaryawan.findIndex((k) => k.nik === editingKarNik);
-                if (idx >= 0) db.masterKaryawan[idx] = { nik, nama, koordinatRumah };
-                showToast('Data Master Karyawan diperbarui.', 'success');
+                const targetNik = String(editingKarNik).trim().toUpperCase();
+                const duplicateOther = db.masterKaryawan.some(
+                    (k) => String(k.nik || '').trim().toUpperCase() === nik && String(k.nik || '').trim().toUpperCase() !== targetNik
+                );
+                if (duplicateOther) {
+                    showToast('NIK baru sudah digunakan oleh karyawan lain!', 'warning');
+                    return;
+                }
+                const idx = db.masterKaryawan.findIndex((k) => String(k.nik || '').trim().toUpperCase() === targetNik);
+                if (idx >= 0) {
+                    db.masterKaryawan[idx] = { nik, nama, koordinatRumah };
+                    showToast('Data Master Karyawan diperbarui.', 'success');
+                } else {
+                    db.masterKaryawan.push({ nik, nama, koordinatRumah });
+                    showToast('Data Master Karyawan ditambahkan.', 'success');
+                }
             } else {
-                if (db.masterKaryawan.some((k) => k.nik.toUpperCase() === nik)) {
-                    showToast('NIK sudah terdaftar!', 'warning');
+                if (db.masterKaryawan.some((k) => String(k.nik || '').trim().toUpperCase() === nik)) {
+                    showToast('NIK sudah terdaftar! Gunakan tombol Edit untuk mengubah.', 'warning');
                     return;
                 }
                 db.masterKaryawan.push({ nik, nama, koordinatRumah });
@@ -2642,6 +2725,7 @@ function readLogPresensi(ss) {
             }
 
             saveDatabase();
+            pushMasterSyncToSheet('masterKaryawan', db.masterKaryawan);
             resetKarForm();
             populateDatalists();
             renderAdminTables();
@@ -2649,18 +2733,33 @@ function readLogPresensi(ss) {
         }
 
         function editMasterKaryawan(nik) {
-            const item = db.masterKaryawan.find((k) => k.nik === nik);
-            if (!item) return;
+            const targetNik = String(nik || '').trim().toUpperCase();
+            const item = db.masterKaryawan.find((k) => String(k.nik || '').trim().toUpperCase() === targetNik);
+            if (!item) {
+                showToast('Data karyawan tidak ditemukan.', 'error');
+                return;
+            }
             editingKarNik = item.nik;
             document.getElementById('kar-nik').value = item.nik;
             document.getElementById('kar-nama').value = item.nama;
             document.getElementById('kar-coord').value = item.koordinatRumah;
             document.getElementById('btn-save-kar').textContent = 'Update Karyawan';
+            document.getElementById('kar-nama').focus();
         }
 
         function deleteMasterKaryawan(nik) {
-            db.masterKaryawan = db.masterKaryawan.filter((k) => k.nik !== nik);
+            const targetNik = String(nik || '').trim().toUpperCase();
+            const beforeLen = db.masterKaryawan.length;
+            db.masterKaryawan = db.masterKaryawan.filter((k) => String(k.nik || '').trim().toUpperCase() !== targetNik);
+            if (db.masterKaryawan.length === beforeLen) {
+                showToast('Data karyawan tidak ditemukan untuk dihapus.', 'error');
+                return;
+            }
+            if (editingKarNik && String(editingKarNik).trim().toUpperCase() === targetNik) {
+                resetKarForm();
+            }
             saveDatabase();
+            pushMasterSyncToSheet('masterKaryawan', db.masterKaryawan);
             populateDatalists();
             renderAdminTables();
             renderDashboard();
@@ -2678,7 +2777,7 @@ function readLogPresensi(ss) {
         // CRUD Master Jadwal Kerja
         function autoFillJadwalNama() {
             const nik = document.getElementById('jad-nik').value.trim().toUpperCase();
-            const kar = db.masterKaryawan.find((k) => k.nik.toUpperCase() === nik);
+            const kar = db.masterKaryawan.find((k) => String(k.nik || '').trim().toUpperCase() === nik);
             if (kar) document.getElementById('jad-nama').value = kar.nama;
         }
 
@@ -2688,15 +2787,26 @@ function readLogPresensi(ss) {
             const nama = document.getElementById('jad-nama').value.trim();
             const jumlahMasuk = Number(document.getElementById('jad-masuk').value);
             const jumlahLibur = Number(document.getElementById('jad-libur').value);
-            const bulan = document.getElementById('jad-bulan').value;
+            const bulan = document.getElementById('jad-bulan').value.trim();
+
+            if (!nik || !nama || !bulan) {
+                showToast('NIK, Nama, dan Bulan wajib diisi!', 'error');
+                return;
+            }
+            if (Number.isNaN(jumlahMasuk) || Number.isNaN(jumlahLibur) || jumlahMasuk < 0 || jumlahLibur < 0) {
+                showToast('Jumlah masuk dan jumlah libur harus berupa angka valid (>= 0)!', 'error');
+                return;
+            }
 
             const record = { nik, nama, jumlahMasuk, jumlahLibur, bulan };
 
-            if (editingJadIndex !== null && db.masterJadwal[editingJadIndex]) {
+            if (editingJadIndex !== null && editingJadIndex >= 0 && editingJadIndex < db.masterJadwal.length) {
                 db.masterJadwal[editingJadIndex] = record;
                 showToast('Jadwal kerja diperbarui.', 'success');
             } else {
-                const existingIdx = db.masterJadwal.findIndex((j) => j.nik.toUpperCase() === nik && j.bulan === bulan);
+                const existingIdx = db.masterJadwal.findIndex(
+                    (j) => String(j.nik || '').trim().toUpperCase() === nik && String(j.bulan || '').trim() === bulan
+                );
                 if (existingIdx >= 0) {
                     db.masterJadwal[existingIdx] = record;
                     showToast('Jadwal kerja bulan tersebut diperbarui.', 'success');
@@ -2707,26 +2817,45 @@ function readLogPresensi(ss) {
             }
 
             saveDatabase();
+            pushMasterSyncToSheet('masterJadwal', db.masterJadwal);
             resetJadForm();
             renderAdminTables();
             renderDashboard();
         }
 
         function editMasterJadwal(index) {
-            const item = db.masterJadwal[index];
-            if (!item) return;
-            editingJadIndex = index;
+            const idx = Number(index);
+            const item = db.masterJadwal[idx];
+            if (!item) {
+                showToast('Data jadwal kerja tidak ditemukan.', 'error');
+                return;
+            }
+            editingJadIndex = idx;
             document.getElementById('jad-nik').value = item.nik;
             document.getElementById('jad-nama').value = item.nama;
             document.getElementById('jad-masuk').value = item.jumlahMasuk;
             document.getElementById('jad-libur').value = item.jumlahLibur;
             document.getElementById('jad-bulan').value = item.bulan;
             document.getElementById('btn-save-jad').textContent = 'Update';
+            document.getElementById('jad-masuk').focus();
         }
 
         function deleteMasterJadwal(index) {
-            db.masterJadwal.splice(index, 1);
+            const idx = Number(index);
+            if (Number.isNaN(idx) || idx < 0 || idx >= db.masterJadwal.length) {
+                showToast('Data jadwal kerja tidak ditemukan untuk dihapus.', 'error');
+                return;
+            }
+            db.masterJadwal.splice(idx, 1);
+            if (editingJadIndex !== null) {
+                if (editingJadIndex === idx) {
+                    resetJadForm();
+                } else if (editingJadIndex > idx) {
+                    editingJadIndex -= 1;
+                }
+            }
             saveDatabase();
+            pushMasterSyncToSheet('masterJadwal', db.masterJadwal);
             renderAdminTables();
             renderDashboard();
             showToast('Jadwal kerja dihapus.', 'info');
