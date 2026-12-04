@@ -192,10 +192,10 @@
                                 class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-sm focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
                         </div>
 
-                        <!-- Input Foto Selfie (Kamera Langsung) -->
+                        <!-- Input Foto Selfie (Kamera Bawaan Device) -->
                         <div class="space-y-2.5">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                <label for="input-foto-kamera" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                                     Foto Selfie di Area Toko <span class="text-rose-500">*</span>
                                 </label>
                                 <span class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
@@ -204,38 +204,24 @@
                                 </span>
                             </div>
 
-                            <div class="flex flex-wrap gap-2">
-                                <button type="button" onclick="openCamera()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
-                                    <i data-lucide="video" class="w-4 h-4"></i>
-                                    <span>Buka Kamera Selfie</span>
-                                </button>
-                                <button type="button" id="btn-capture-photo" onclick="capturePhoto()" disabled class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
-                                    <i data-lucide="camera" class="w-4 h-4"></i>
-                                    <span>Ambil Foto</span>
-                                </button>
-                                <button type="button" onclick="stopCamera()" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
-                                    Tutup Kamera
-                                </button>
-                            </div>
+                            <!-- Memicu aplikasi kamera bawaan masing-masing perangkat -->
+                            <input type="file" id="input-foto-kamera" accept="image/*" capture="user"
+                                onchange="handleNativeCameraChange(event)" class="hidden" />
 
-                            <!-- Live Camera & Captured Preview -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                <div class="relative aspect-video rounded-xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
-                                    <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1] hidden"></video>
-                                    <div id="camera-placeholder" class="text-center p-4 text-slate-400 text-xs">
-                                        <i data-lucide="camera-off" class="w-6 h-6 mx-auto mb-1 opacity-60"></i>
-                                        <span>Kamera belum aktif</span>
-                                    </div>
-                                </div>
-                                <div class="relative aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
-                                    <img id="photo-preview" alt="Hasil Foto Selfie" class="w-full h-full object-cover hidden" />
-                                    <div id="photo-placeholder" class="text-center p-4 text-slate-400 text-xs">
-                                        <i data-lucide="image" class="w-6 h-6 mx-auto mb-1 opacity-60"></i>
-                                        <span>Preview foto selfie</span>
-                                    </div>
-                                </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="openNativeCamera()"
+                                    class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                                    <i data-lucide="camera" class="w-4 h-4"></i>
+                                    <span>Ambil Foto (Buka Kamera)</span>
+                                </button>
+                                <button type="button" id="btn-clear-photo" onclick="clearCapturedPhoto()" disabled
+                                    class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
+                                    Hapus / Foto Ulang
+                                </button>
+                                <span id="photo-file-name" class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[220px]">
+                                    Belum ada foto dipilih
+                                </span>
                             </div>
-                            <canvas id="camera-canvas" class="hidden"></canvas>
                         </div>
 
                         <!-- Submit Button -->
@@ -248,7 +234,7 @@
                     </form>
                 </div>
 
-                <!-- Kolom Kanan: Resume Presensi & Kontrol Lokasi/Waktu Uji -->
+                <!-- Kolom Kanan: Resume Presensi -->
                 <div class="lg:col-span-5 space-y-6">
                     <!-- Kartu Resume Presensi -->
                     <div id="resume-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-4">
@@ -278,45 +264,6 @@
                                     class="py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
                                     <i data-lucide="copy" class="w-4 h-4"></i>
                                     <span>Salin</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Kontrol Lokasi & Waktu Uji -->
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-3.5">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                <i data-lucide="sliders" class="w-4 h-4 text-blue-600"></i>
-                                <span>Kontrol Lokasi &amp; Waktu Uji</span>
-                            </h3>
-                            <span class="text-[11px] px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 font-medium">GPS / Simulasi</span>
-                        </div>
-
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="useRealGPS()" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center gap-1">
-                                <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
-                                <span>GPS Asli Device</span>
-                            </button>
-                            <button type="button" onclick="simulateAtSelectedStore(10)" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
-                                Dalam Toko (~10m)
-                            </button>
-                            <button type="button" onclick="simulateOutsideStore(85)" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-xs font-semibold">
-                                Luar Toko (~85m)
-                            </button>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                            <div>
-                                <label for="sim-time-input" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                                    Jam Uji (Kosongkan = Jam Real)
-                                </label>
-                                <input type="time" id="sim-time-input" onchange="updateTimeAndGeofenceUI()"
-                                    class="w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none" />
-                            </div>
-                            <div class="flex items-end">
-                                <button type="button" onclick="resetSimulation()" class="w-full px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold">
-                                    Reset ke Real-Time &amp; GPS
                                 </button>
                             </div>
                         </div>
@@ -785,7 +732,6 @@
             if (!rawVal) return getCurrentMonthIndo();
             const trimmed = String(rawVal).trim();
 
-            // Jika format YYYY-MM (misal: 2026-12)
             const isoMatch = trimmed.match(/^(\d{4})[-/](\d{1,2})$/);
             if (isoMatch) {
                 const yr = isoMatch[1];
@@ -793,7 +739,6 @@
                 return `${BULAN_INDO[mIdx]} ${yr}`;
             }
 
-            // Jika format "desember 2026" atau "Desember 2026"
             const parts = trimmed.split(/\s+/);
             if (parts.length >= 2) {
                 const yr = parts[parts.length - 1];
@@ -820,6 +765,67 @@
                 return `${BULAN_INDO[mIdx]} ${dmy[3]}`;
             }
             return '';
+        }
+
+        function formatSimpleLogDateTime(tanggalStr, jamStr) {
+            const rawDate = String(tanggalStr || '').trim();
+            const rawJam = String(jamStr || '').trim();
+
+            let tglLabel = rawDate;
+            let jamFromDate = '';
+
+            // Jika kolom tanggal berupa string Date JS dari Sheets (misal: "Fri Dec 04 2026 00:00:00 GMT+0700...")
+            const parsedDateObj = new Date(rawDate);
+            const dmy = rawDate.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+            const ymd = rawDate.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+
+            if (dmy) {
+                const day = String(parseInt(dmy[1], 10)).padStart(2, '0');
+                const month = String(parseInt(dmy[2], 10)).padStart(2, '0');
+                tglLabel = `${dmy[3]}-${month}-${day}`;
+            } else if (ymd) {
+                const day = String(parseInt(ymd[3], 10)).padStart(2, '0');
+                const month = String(parseInt(ymd[2], 10)).padStart(2, '0');
+                tglLabel = `${ymd[1]}-${month}-${day}`;
+            } else if (!Number.isNaN(parsedDateObj.getTime())) {
+                const y = parsedDateObj.getFullYear();
+                const m = String(parsedDateObj.getMonth() + 1).padStart(2, '0');
+                const d = String(parsedDateObj.getDate()).padStart(2, '0');
+                tglLabel = `${y}-${m}-${d}`;
+                const hh = String(parsedDateObj.getHours()).padStart(2, '0');
+                const mm = String(parsedDateObj.getMinutes()).padStart(2, '0');
+                const ss = String(parsedDateObj.getSeconds()).padStart(2, '0');
+                if (`${hh}:${mm}:${ss}` !== '00:00:00') {
+                    jamFromDate = `${hh}:${mm}:${ss}`;
+                }
+            }
+
+            // Jika kolom jam berupa string Date JS (misal: "Sat Dec 30 1899 10:12:38 GMT+0707...")
+            let jamLabel = '';
+            const jamDirectMatch = rawJam.match(/^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/);
+            const parsedJamObj = new Date(rawJam);
+
+            if (jamDirectMatch) {
+                const parts = jamDirectMatch[0].split(':');
+                const hh = String(parseInt(parts[0], 10)).padStart(2, '0');
+                const mm = String(parseInt(parts[1], 10)).padStart(2, '0');
+                const ss = parts[2] !== undefined ? String(parseInt(parts[2], 10)).padStart(2, '0') : '00';
+                jamLabel = `${hh}:${mm}:${ss}`;
+            } else if (!Number.isNaN(parsedJamObj.getTime())) {
+                const hh = String(parsedJamObj.getHours()).padStart(2, '0');
+                const mm = String(parsedJamObj.getMinutes()).padStart(2, '0');
+                const ss = String(parsedJamObj.getSeconds()).padStart(2, '0');
+                jamLabel = `${hh}:${mm}:${ss}`;
+            } else {
+                const fallbackTime = rawJam.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+                jamLabel = fallbackTime ? fallbackTime[1] : rawJam;
+            }
+
+            if (!jamLabel && jamFromDate) {
+                jamLabel = jamFromDate;
+            }
+
+            return jamLabel ? `${tglLabel} ,${jamLabel}` : tglLabel;
         }
 
         const INITIAL_DB = {
@@ -853,7 +859,6 @@
         let db = loadDatabase();
         let currentDeviceCoords = null;
         let capturedPhotoDataUrl = null;
-        let webcamStream = null;
         let isAdminLoggedIn = false;
         let editingJadIndex = null;
         let personilMiniChartInstances = [];
@@ -915,27 +920,15 @@
 
         function getEffectiveDateTime() {
             const now = new Date();
-            const simTimeVal = document.getElementById('sim-time-input')?.value;
             const y = now.getFullYear();
             const m = String(now.getMonth() + 1).padStart(2, '0');
             const d = String(now.getDate()).padStart(2, '0');
-            const tanggal = `${y}-${m}-${d}`;
-
-            if (simTimeVal && /^\d{2}:\d{2}$/.test(simTimeVal)) {
-                const sec = String(now.getSeconds()).padStart(2, '0');
-                return {
-                    tanggal,
-                    jam: `${simTimeVal}:${sec}`,
-                    hhmm: simTimeVal,
-                    isSimulated: true
-                };
-            }
-
             const hh = String(now.getHours()).padStart(2, '0');
             const mm = String(now.getMinutes()).padStart(2, '0');
             const ss = String(now.getSeconds()).padStart(2, '0');
+
             return {
-                tanggal,
+                tanggal: `${y}-${m}-${d}`,
                 jam: `${hh}:${mm}:${ss}`,
                 hhmm: `${hh}:${mm}`,
                 isSimulated: false
@@ -972,6 +965,198 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function populateDatalists() {
+            const nikList = document.getElementById('list-nik-karyawan');
+            if (nikList) {
+                nikList.innerHTML = db.masterKaryawan
+                    .map(k => `<option value="${escapeHtml(k.nik)}">${escapeHtml(k.nama)}</option>`)
+                    .join('');
+            }
+
+            const kdtkList = document.getElementById('list-kdtk-toko');
+            if (kdtkList) {
+                kdtkList.innerHTML = db.masterToko
+                    .map(t => `<option value="${escapeHtml(t.kdtk)}">${escapeHtml(t.namaToko)}</option>`)
+                    .join('');
+            }
+
+            const dlPersonil = document.getElementById('dash-download-personil');
+            if (dlPersonil) {
+                dlPersonil.innerHTML = '<option value="">Download Per Personil...</option>' +
+                    db.masterKaryawan
+                        .map(k => `<option value="${escapeHtml(k.nik)}">${escapeHtml(k.nik)} - ${escapeHtml(k.nama)}</option>`)
+                        .join('');
+            }
+        }
+
+        function onNikChange() {
+            const nikInput = document.getElementById('input-nik');
+            const namaInput = document.getElementById('input-nama-karyawan');
+            if (!nikInput || !namaInput) return;
+
+            const nikVal = nikInput.value.trim().toLowerCase();
+            const found = db.masterKaryawan.find(k => String(k.nik).toLowerCase() === nikVal);
+            namaInput.value = found ? found.nama : '';
+
+            updateTimeAndGeofenceUI();
+        }
+
+        function onKdtkChange() {
+            const kdtkInput = document.getElementById('input-kdtk');
+            const namaTokoInput = document.getElementById('input-nama-toko');
+            const coordTokoEl = document.getElementById('info-coord-toko');
+            if (!kdtkInput || !namaTokoInput) return;
+
+            const kdtkVal = kdtkInput.value.trim().toLowerCase();
+            const found = db.masterToko.find(t => String(t.kdtk).toLowerCase() === kdtkVal);
+
+            namaTokoInput.value = found ? found.namaToko : '';
+            if (coordTokoEl) {
+                coordTokoEl.textContent = found && found.koordinat ? found.koordinat : '-';
+            }
+
+            updateTimeAndGeofenceUI();
+        }
+
+        function startClockLoop() {
+            const tick = () => {
+                const now = new Date();
+                const clockEl = document.getElementById('live-clock');
+                const dateEl = document.getElementById('live-date');
+
+                if (clockEl) {
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const mm = String(now.getMinutes()).padStart(2, '0');
+                    const ss = String(now.getSeconds()).padStart(2, '0');
+                    clockEl.textContent = `${hh}:${mm}:${ss}`;
+                }
+
+                if (dateEl) {
+                    const bulanLabel = formatBulanTahunIndo(now.getFullYear(), now.getMonth());
+                    dateEl.textContent = `${String(now.getDate()).padStart(2, '0')} ${bulanLabel}`;
+                }
+
+                updateTimeAndGeofenceUI();
+            };
+
+            tick();
+            setInterval(tick, 1000);
+        }
+
+        function updateTimeAndGeofenceUI() {
+            const eff = getEffectiveDateTime();
+            const [hh, mm] = eff.hhmm.split(':').map(Number);
+            const isLate = ((hh * 60) + mm) > LATE_CUTOFF_MINUTES;
+
+            const timeBadge = document.getElementById('effective-time-badge');
+            const cutoffBadge = document.getElementById('cutoff-status-badge');
+            const lateBox = document.getElementById('late-reason-box');
+            const lateInput = document.getElementById('input-keterangan');
+
+            if (timeBadge) {
+                timeBadge.textContent = eff.hhmm;
+            }
+
+            if (cutoffBadge) {
+                if (isLate) {
+                    cutoffBadge.textContent = 'Status: Terlambat (> 08:00, alasan wajib)';
+                    cutoffBadge.className = 'text-[11px] font-semibold mt-0.5 text-amber-200';
+                } else {
+                    cutoffBadge.textContent = 'Status: Tepat Waktu (≤ 08:00)';
+                    cutoffBadge.className = 'text-[11px] font-semibold mt-0.5 text-emerald-200';
+                }
+            }
+
+            if (lateBox) {
+                lateBox.classList.toggle('hidden', !isLate);
+            }
+            if (lateInput) {
+                lateInput.required = isLate;
+            }
+
+            const coordDeviceEl = document.getElementById('info-coord-device');
+            if (coordDeviceEl) {
+                coordDeviceEl.textContent = currentDeviceCoords
+                    ? decimalToDMS(currentDeviceCoords.lat, currentDeviceCoords.lng)
+                    : 'Mencari GPS...';
+            }
+
+            const nikVal = (document.getElementById('input-nik')?.value || '').trim().toLowerCase();
+            const kdtkVal = (document.getElementById('input-kdtk')?.value || '').trim().toLowerCase();
+            const karyawan = db.masterKaryawan.find(k => String(k.nik).toLowerCase() === nikVal);
+            const toko = db.masterToko.find(t => String(t.kdtk).toLowerCase() === kdtkVal);
+
+            const tokoCoord = toko ? parseCoordinatePair(toko.koordinat) : null;
+            const rumahCoord = karyawan ? parseCoordinatePair(karyawan.koordinatRumah) : null;
+
+            const jarakRumahEl = document.getElementById('info-jarak-rumah');
+            if (jarakRumahEl) {
+                if (rumahCoord && tokoCoord) {
+                    const dHouse = calculateDistanceMeters(rumahCoord, tokoCoord);
+                    jarakRumahEl.textContent = dHouse >= 1000
+                        ? `${(dHouse / 1000).toFixed(2)} km`
+                        : `${Math.round(dHouse)} m`;
+                } else {
+                    jarakRumahEl.textContent = '-';
+                }
+            }
+
+            const alertBox = document.getElementById('geofence-alert');
+            const alertText = document.getElementById('geofence-alert-text');
+            const submitBtn = document.getElementById('btn-submit-presensi');
+
+            if (!alertBox || !alertText) return;
+
+            if (!toko || !tokoCoord) {
+                alertBox.className = 'p-3.5 rounded-xl border text-xs font-medium flex items-start gap-2.5 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300';
+                alertText.textContent = 'Pilih atau ketik KDTK toko yang valid untuk memeriksa radius geofence 30 meter.';
+                if (submitBtn) submitBtn.disabled = false;
+                return;
+            }
+
+            if (!currentDeviceCoords) {
+                alertBox.className = 'p-3.5 rounded-xl border text-xs font-medium flex items-start gap-2.5 bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300';
+                alertText.textContent = 'Menunggu koordinat GPS device. Pastikan izin lokasi (GPS) aktif di perangkat Anda.';
+                if (submitBtn) submitBtn.disabled = true;
+                return;
+            }
+
+            const dist = calculateDistanceMeters(currentDeviceCoords, tokoCoord);
+            const insideRadius = dist <= GEOFENCE_RADIUS_METERS;
+
+            if (insideRadius) {
+                alertBox.className = 'p-3.5 rounded-xl border text-xs font-medium flex items-start gap-2.5 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300';
+                alertText.textContent = `Di dalam area ${toko.namaToko} (${dist.toFixed(1)}m dari batas 30m). Presensi diizinkan.`;
+                if (submitBtn) submitBtn.disabled = false;
+            } else {
+                alertBox.className = 'p-3.5 rounded-xl border text-xs font-medium flex items-start gap-2.5 bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300';
+                alertText.textContent = `Di luar radius 30m (${dist.toFixed(1)}m dari ${toko.namaToko}). Presensi ditolak karena berada di luar area toko.`;
+                if (submitBtn) submitBtn.disabled = true;
+            }
+        }
+
+        function useRealGPS() {
+            if (!navigator.geolocation) {
+                showToast('Browser tidak mendukung geolokasi GPS.', 'warning');
+                updateTimeAndGeofenceUI();
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    currentDeviceCoords = {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude
+                    };
+                    updateTimeAndGeofenceUI();
+                },
+                () => {
+                    updateTimeAndGeofenceUI();
+                },
+                { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
+            );
         }
 
         /**
@@ -1063,9 +1248,6 @@
                 activeBtn.classList.remove('text-slate-600', 'dark:text-slate-300');
             }
 
-            if (pageName !== 'input') {
-                stopCamera();
-            }
             if (pageName === 'dashboard') {
                 renderDashboard();
             }
@@ -1095,310 +1277,73 @@
 
         /**
          * =====================================================================
-         * JAM REAL-TIME, GEOFENCE 30 METER & AUTO-FILL FORM INPUT
+         * APLIKASI KAMERA BAWAAN PERANGKAT (NATIVE CAMERA)
          * =====================================================================
          */
-        function startClockLoop() {
-            const update = () => {
-                const now = new Date();
-                const hh = String(now.getHours()).padStart(2, '0');
-                const mm = String(now.getMinutes()).padStart(2, '0');
-                const ss = String(now.getSeconds()).padStart(2, '0');
-                const clockEl = document.getElementById('live-clock');
-                const dateEl = document.getElementById('live-date');
-                if (clockEl) clockEl.textContent = `${hh}:${mm}:${ss}`;
-                if (dateEl) {
-                    dateEl.textContent = now.toLocaleDateString('id-ID', {
-                        weekday: 'short',
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric'
-                    });
-                }
-                updateTimeAndGeofenceUI();
+        function openNativeCamera() {
+            const fileInput = document.getElementById('input-foto-kamera');
+            if (!fileInput) return;
+            fileInput.value = '';
+            fileInput.click();
+        }
+
+        function handleNativeCameraChange(event) {
+            const file = event?.target?.files && event.target.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('File yang dipilih harus berupa gambar/foto.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const maxDim = 960;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > maxDim || height > maxDim) {
+                        if (width >= height) {
+                            height = Math.round((height * maxDim) / width);
+                            width = maxDim;
+                        } else {
+                            width = Math.round((width * maxDim) / height);
+                            height = maxDim;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    capturedPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+
+                    const clearBtn = document.getElementById('btn-clear-photo');
+                    const nameLabel = document.getElementById('photo-file-name');
+
+                    if (clearBtn) clearBtn.disabled = false;
+                    if (nameLabel) nameLabel.textContent = file.name || 'Foto_Kamera.jpg';
+
+                    showToast('Foto dari kamera berhasil diambil.', 'success');
+                };
+                img.src = e.target.result;
             };
-            update();
-            setInterval(update, 1000);
+            reader.readAsDataURL(file);
         }
 
-        function updateTimeAndGeofenceUI() {
-            const eff = getEffectiveDateTime();
-            const [hh, mm] = eff.hhmm.split(':').map(Number);
-            const totalMinutes = (hh * 60) + mm;
-            const isLate = totalMinutes > LATE_CUTOFF_MINUTES;
+        function clearCapturedPhoto() {
+            capturedPhotoDataUrl = null;
+            const fileInput = document.getElementById('input-foto-kamera');
+            const clearBtn = document.getElementById('btn-clear-photo');
+            const nameLabel = document.getElementById('photo-file-name');
 
-            const timeBadge = document.getElementById('effective-time-badge');
-            const cutoffBadge = document.getElementById('cutoff-status-badge');
-            const lateBox = document.getElementById('late-reason-box');
-            const ketInput = document.getElementById('input-keterangan');
-
-            if (timeBadge) {
-                timeBadge.textContent = `${eff.hhmm} WIB${eff.isSimulated ? ' (Uji)' : ''}`;
-            }
-
-            if (cutoffBadge) {
-                if (isLate) {
-                    cutoffBadge.textContent = 'Status: Terlambat (> 08:00)';
-                    cutoffBadge.className = 'text-[11px] font-bold mt-0.5 text-amber-200';
-                } else {
-                    cutoffBadge.textContent = 'Status: Tepat Waktu (≤ 08:00)';
-                    cutoffBadge.className = 'text-[11px] font-semibold mt-0.5 text-emerald-200';
-                }
-            }
-
-            if (lateBox && ketInput) {
-                if (isLate) {
-                    lateBox.classList.remove('hidden');
-                    ketInput.required = true;
-                } else {
-                    lateBox.classList.add('hidden');
-                    ketInput.required = false;
-                }
-            }
-
-            evaluateGeofence();
-        }
-
-        function populateDatalists() {
-            const nikList = document.getElementById('list-nik-karyawan');
-            const kdtkList = document.getElementById('list-kdtk-toko');
-            const dlPersonil = document.getElementById('dash-download-personil');
-
-            if (nikList) {
-                nikList.innerHTML = db.masterKaryawan
-                    .map(k => `<option value="${escapeHtml(k.nik)}">${escapeHtml(k.nama)}</option>`)
-                    .join('');
-            }
-            if (kdtkList) {
-                kdtkList.innerHTML = db.masterToko
-                    .map(t => `<option value="${escapeHtml(t.kdtk)}">${escapeHtml(t.namaToko)}</option>`)
-                    .join('');
-            }
-            if (dlPersonil) {
-                dlPersonil.innerHTML = '<option value="">Download Per Personil...</option>' +
-                    db.masterKaryawan
-                        .map(k => `<option value="${escapeHtml(k.nik)}">${escapeHtml(k.nik)} - ${escapeHtml(k.nama)}</option>`)
-                        .join('');
-            }
-        }
-
-        function onNikChange() {
-            const nikVal = document.getElementById('input-nik').value.trim().toLowerCase();
-            const found = db.masterKaryawan.find(k => String(k.nik).toLowerCase() === nikVal);
-            document.getElementById('input-nama-karyawan').value = found ? found.nama : '';
-            evaluateGeofence();
-        }
-
-        function onKdtkChange() {
-            const kdtkVal = document.getElementById('input-kdtk').value.trim().toLowerCase();
-            const found = db.masterToko.find(t => String(t.kdtk).toLowerCase() === kdtkVal);
-            document.getElementById('input-nama-toko').value = found ? found.namaToko : '';
-            document.getElementById('info-coord-toko').textContent = found ? found.koordinat : '-';
-            evaluateGeofence();
-        }
-
-        function evaluateGeofence() {
-            const kdtkVal = document.getElementById('input-kdtk').value.trim().toLowerCase();
-            const nikVal = document.getElementById('input-nik').value.trim().toLowerCase();
-
-            const toko = db.masterToko.find(t => String(t.kdtk).toLowerCase() === kdtkVal);
-            const karyawan = db.masterKaryawan.find(k => String(k.nik).toLowerCase() === nikVal);
-
-            const devEl = document.getElementById('info-coord-device');
-            const jarakRumahEl = document.getElementById('info-jarak-rumah');
-            const alertBox = document.getElementById('geofence-alert');
-            const alertText = document.getElementById('geofence-alert-text');
-            const submitBtn = document.getElementById('btn-submit-presensi');
-
-            if (currentDeviceCoords) {
-                devEl.textContent = decimalToDMS(currentDeviceCoords.lat, currentDeviceCoords.lng);
-            } else {
-                devEl.textContent = 'Menunggu lokasi...';
-            }
-
-            const tokoCoord = toko ? parseCoordinatePair(toko.koordinat) : null;
-            const rumahCoord = karyawan ? parseCoordinatePair(karyawan.koordinatRumah) : null;
-
-            if (rumahCoord && tokoCoord) {
-                const distHouse = calculateDistanceMeters(rumahCoord, tokoCoord);
-                jarakRumahEl.textContent = distHouse >= 1000
-                    ? `${(distHouse / 1000).toFixed(2)} km`
-                    : `${Math.round(distHouse)} m`;
-            } else {
-                jarakRumahEl.textContent = '-';
-            }
-
-            if (!tokoCoord) {
-                alertBox.className = 'p-3.5 rounded-xl border text-xs font-medium flex items-start gap-2.5 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300';
-                alertText.innerHTML = 'Pilih <strong>KDTK</strong> yang valid untuk mengunci koordinat toko dan memeriksa radius 30 meter.';
-                submitBtn.disabled = false;
-                return;
-            }
-
-            if (!currentDeviceCoords) {
-                alertBox.className = 'p-3.5 rounded-xl border text-xs font-medium flex items-start gap-2.5 bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300';
-                alertText.textContent = 'Koordinat device belum tersedia. Aktifkan GPS atau gunakan Kontrol Lokasi Uji.';
-                submitBtn.disabled = true;
-                return;
-            }
-
-            const distToStore = calculateDistanceMeters(currentDeviceCoords, tokoCoord);
-            const insideRadius = distToStore <= GEOFENCE_RADIUS_METERS;
-
-            if (insideRadius) {
-                alertBox.className = 'p-3.5 rounded-xl border text-xs font-semibold flex items-start gap-2.5 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300';
-                alertText.innerHTML = `Terverifikasi di dalam area toko (${escapeHtml(toko.namaToko)}). Jarak device ke toko: <strong>${distToStore.toFixed(1)} meter</strong> (batas &le; 30m).`;
-                submitBtn.disabled = false;
-            } else {
-                alertBox.className = 'p-3.5 rounded-xl border text-xs font-bold flex items-start gap-2.5 bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300';
-                alertText.innerHTML = `Anda Diluar Area Toko — Jarak ke ${escapeHtml(toko.namaToko)} saat ini <strong>${distToStore.toFixed(1)} meter</strong> (maksimal radius 30 meter). Presensi tidak dapat dilakukan.`;
-                submitBtn.disabled = true;
-            }
-        }
-
-        function useRealGPS() {
-            if (!navigator.geolocation) {
-                showToast('Browser tidak mendukung GPS / Geolocation.', 'error');
-                return;
-            }
-            showToast('Mengambil koordinat GPS device...', 'info');
-            navigator.geolocation.getCurrentPosition(
-                pos => {
-                    currentDeviceCoords = {
-                        lat: pos.coords.latitude,
-                        lng: pos.coords.longitude,
-                        source: 'GPS'
-                    };
-                    evaluateGeofence();
-                    showToast('Koordinat GPS device berhasil diperbarui.', 'success');
-                },
-                err => {
-                    console.warn('Geolocation error:', err);
-                    showToast('Gagal mengambil GPS asli. Gunakan tombol simulasi lokasi uji jika diperlukan.', 'warning');
-                },
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-            );
-        }
-
-        function simulateAtSelectedStore(offsetMeters = 10) {
-            const kdtkVal = document.getElementById('input-kdtk').value.trim().toLowerCase();
-            const toko = db.masterToko.find(t => String(t.kdtk).toLowerCase() === kdtkVal) || db.masterToko[0];
-            if (!toko) return;
-            if (!document.getElementById('input-kdtk').value.trim()) {
-                document.getElementById('input-kdtk').value = toko.kdtk;
-                onKdtkChange();
-            }
-            const coord = parseCoordinatePair(toko.koordinat);
-            if (!coord) return;
-            const dLat = offsetMeters / 111320;
-            currentDeviceCoords = {
-                lat: coord.lat + dLat,
-                lng: coord.lng,
-                source: 'SIM_IN'
-            };
-            evaluateGeofence();
-            showToast(`Simulasi lokasi di dalam area ${toko.namaToko} (~${offsetMeters}m).`, 'success');
-        }
-
-        function simulateOutsideStore(offsetMeters = 85) {
-            const kdtkVal = document.getElementById('input-kdtk').value.trim().toLowerCase();
-            const toko = db.masterToko.find(t => String(t.kdtk).toLowerCase() === kdtkVal) || db.masterToko[0];
-            if (!toko) return;
-            if (!document.getElementById('input-kdtk').value.trim()) {
-                document.getElementById('input-kdtk').value = toko.kdtk;
-                onKdtkChange();
-            }
-            const coord = parseCoordinatePair(toko.koordinat);
-            if (!coord) return;
-            const dLat = offsetMeters / 111320;
-            currentDeviceCoords = {
-                lat: coord.lat + dLat,
-                lng: coord.lng,
-                source: 'SIM_OUT'
-            };
-            evaluateGeofence();
-            showToast(`Simulasi lokasi di luar radius 30m (~${offsetMeters}m).`, 'warning');
-        }
-
-        function resetSimulation() {
-            const simTime = document.getElementById('sim-time-input');
-            if (simTime) simTime.value = '';
-            useRealGPS();
-            updateTimeAndGeofenceUI();
-            showToast('Dikembalikan ke waktu & GPS real-time.', 'info');
-        }
-
-        /**
-         * =====================================================================
-         * KAMERA SELFIE LANGSUNG
-         * =====================================================================
-         */
-        async function openCamera() {
-            const video = document.getElementById('camera-video');
-            const placeholder = document.getElementById('camera-placeholder');
-            const btnCapture = document.getElementById('btn-capture-photo');
-
-            try {
-                stopCamera();
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    throw new Error('Kamera tidak didukung pada browser/perangkat ini.');
-                }
-                webcamStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-                    audio: false
-                });
-                video.srcObject = webcamStream;
-                video.classList.remove('hidden');
-                placeholder.classList.add('hidden');
-                btnCapture.disabled = false;
-                showToast('Kamera selfie aktif.', 'success');
-            } catch (err) {
-                console.error('Camera error:', err);
-                showToast('Tidak dapat membuka kamera: ' + err.message, 'error');
-            }
-        }
-
-        function capturePhoto() {
-            const video = document.getElementById('camera-video');
-            const canvas = document.getElementById('camera-canvas');
-            const preview = document.getElementById('photo-preview');
-            const photoPlaceholder = document.getElementById('photo-placeholder');
-
-            if (!webcamStream || video.readyState < 2) {
-                showToast('Kamera belum siap mengambil gambar.', 'warning');
-                return;
-            }
-
-            canvas.width = video.videoWidth || 640;
-            canvas.height = video.videoHeight || 480;
-            const ctx = canvas.getContext('2d');
-            ctx.save();
-            ctx.translate(canvas.width, 0);
-            ctx.scale(-1, 1);
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            ctx.restore();
-
-            capturedPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.82);
-            preview.src = capturedPhotoDataUrl;
-            preview.classList.remove('hidden');
-            photoPlaceholder.classList.add('hidden');
-            showToast('Foto selfie berhasil diambil.', 'success');
-        }
-
-        function stopCamera() {
-            if (webcamStream) {
-                webcamStream.getTracks().forEach(t => t.stop());
-                webcamStream = null;
-            }
-            const video = document.getElementById('camera-video');
-            const placeholder = document.getElementById('camera-placeholder');
-            const btnCapture = document.getElementById('btn-capture-photo');
-            if (video) {
-                video.srcObject = null;
-                video.classList.add('hidden');
-            }
-            if (placeholder) placeholder.classList.remove('hidden');
-            if (btnCapture) btnCapture.disabled = true;
+            if (fileInput) fileInput.value = '';
+            if (clearBtn) clearBtn.disabled = true;
+            if (nameLabel) nameLabel.textContent = 'Belum ada foto dipilih';
         }
 
         /**
@@ -1493,18 +1438,10 @@
             saveDatabase();
 
             renderResumeCard(newRecord);
-            stopCamera();
 
             document.getElementById('input-tujuan').value = '';
             document.getElementById('input-keterangan').value = '';
-            capturedPhotoDataUrl = null;
-            const photoPreview = document.getElementById('photo-preview');
-            const photoPlaceholder = document.getElementById('photo-placeholder');
-            if (photoPreview) {
-                photoPreview.src = '';
-                photoPreview.classList.add('hidden');
-            }
-            if (photoPlaceholder) photoPlaceholder.classList.remove('hidden');
+            clearCapturedPhoto();
 
             showToast(`Presensi berhasil dicatat (${status}).`, 'success');
 
@@ -1964,6 +1901,7 @@
                 const badgeClass = isLate
                     ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
                     : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300';
+                const tanggalJamSimple = formatSimpleLogDateTime(r.tanggal, r.jam || r.jamKedatangan);
 
                 let fotoHtml = '<span class="text-xs text-slate-400">-</span>';
                 if (r.fotoDataUrl) {
@@ -1976,10 +1914,7 @@
 
                 return `
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                        <td class="py-2.5 px-3 whitespace-nowrap">
-                            <div class="font-semibold text-xs">${escapeHtml(r.tanggal)}</div>
-                            <div class="text-[11px] text-slate-500">${escapeHtml(r.jamKedatangan || r.jam)}</div>
-                        </td>
+                        <td class="py-2.5 px-3 whitespace-nowrap text-xs font-medium text-slate-800 dark:text-slate-200">${escapeHtml(tanggalJamSimple)}</td>
                         <td class="py-2.5 px-3">
                             <div class="font-semibold text-xs text-slate-900 dark:text-white">${escapeHtml(r.namaPersonil)}</div>
                             <div class="text-[11px] font-mono text-slate-500">${escapeHtml(r.nik)}</div>
@@ -2338,7 +2273,6 @@ function readSheet(ss, sheetName) {
             showToast('File Code.gs berhasil diunduh.', 'success');
         }
 
-        // CRUD Master Jadwal Kerja
         function autoFillJadwalNama() {
             const nikVal = document.getElementById('jad-nik').value.trim().toLowerCase();
             const found = db.masterKaryawan.find(k => String(k.nik).toLowerCase() === nikVal);
