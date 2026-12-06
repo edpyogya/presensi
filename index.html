@@ -622,6 +622,33 @@
             </tbody>
           </table>
         </div>
+	  <!-- Pagination Log Presensi (10 record per halaman) -->
+        <div id="logPaginationBar" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 text-xs text-slate-600">
+          <div id="logPaginationInfo" class="text-slate-500">
+            Menampilkan <span class="font-semibold text-slate-800">0</span> dari <span class="font-semibold text-slate-800">0</span> data
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="prevLogPageBtn"
+              type="button"
+              onclick="changeLogPage(-1)"
+              class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700 disabled:opacity-40 disabled:pointer-events-none transition"
+            >
+              Sebelumnya
+            </button>
+            <span id="logPageIndicator" class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-800 tabular-nums">
+              Hal 1 / 1
+            </span>
+            <button
+              id="nextLogPageBtn"
+              type="button"
+              onclick="changeLogPage(1)"
+              class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700 disabled:opacity-40 disabled:pointer-events-none transition"
+            >
+              Berikutnya
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
