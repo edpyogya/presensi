@@ -469,12 +469,14 @@
                 <th class="px-3.5 py-2.5 text-center">Tepat Waktu</th>
                 <th class="px-3.5 py-2.5 text-center">Terlambat</th>
                 <th class="px-3.5 py-2.5 text-center">Jumlah Hari Kerja</th>
+                <th class="px-3.5 py-2.5 text-center">% Presensi</th>
+                <th class="px-3.5 py-2.5 text-center">% Tepat Waktu</th>
                 <th class="px-3.5 py-2.5 text-center">Score</th>
               </tr>
             </thead>
             <tbody id="dashboardStatusTableBody" class="divide-y divide-[#eef5fb] bg-white">
               <tr>
-                <td colspan="7" class="px-4 py-8 text-center text-[#3a5a78]">Belum ada data rekap.</td>
+                <td colspan="9" class="px-4 py-8 text-center text-[#3a5a78]">Belum ada data rekap.</td>
               </tr>
             </tbody>
           </table>
@@ -711,7 +713,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-[#0a223d] uppercase tracking-wide">Input Cepat: Jumlah Hari Kerja (JUMLAH_HARI_KERJA)</h3>
-              <p class="text-xs text-[#3a5a78]">Digunakan untuk menghitung Score di Dashboard (Tepat Waktu / Jumlah Hari Kerja × 100).</p>
+              <p class="text-xs text-[#3a5a78]">Digunakan untuk menghitung Score di Dashboard: rata-rata dari % Tepat Waktu dan % Total Presensi terhadap Jumlah Hari Kerja.</p>
             </div>
             <button
               type="button"
@@ -1362,7 +1364,7 @@
         const r = res.resume || {};
         const statusEmoji = String(r.status || '').indexOf('TERLAMBAT') > -1 ? '🔴' : '🟢';
         const resumeText = [
-          '*PRESENSI KEHADIRAN PAGI LAPANGAN*',
+          '*RESUME PRESENSI KEHADIAN PAGI LAPANGAN*',
           '',
           '📌 *1. Waktu Presensi*',
           'Tanggal : ' + (r.tanggal || '-'),
@@ -1630,7 +1632,24 @@
 
       const rows = Object.keys(statsMap).map(function (k) {
         const item = statsMap[k];
-        item.score = item.hariKerja > 0 ? Math.round((item.tepat / item.hariKerja) * 1000) / 10 : null;
+        const totalPresensi = item.tepat + item.terlambat;
+        const pctPresensi = item.hariKerja > 0
+          ? Math.round((totalPresensi / item.hariKerja) * 1000) / 10
+          : null;
+        const pctTepatWaktu = item.hariKerja > 0
+          ? Math.round((item.tepat / item.hariKerja) * 1000) / 10
+          : null;
+
+        item.pctPresensi = pctPresensi;
+        item.pctTepatWaktu = pctTepatWaktu;
+
+        if (pctPresensi !== null && pctTepatWaktu !== null) {
+          item.score = Math.round(((pctPresensi + pctTepatWaktu) / 2) * 10) / 10;
+        } else if (pctTepatWaktu !== null) {
+          item.score = pctTepatWaktu;
+        } else {
+          item.score = null;
+        }
         return item;
       }).sort(function (a, b) {
         if (a.score === null && b.score === null) return a.nama.localeCompare(b.nama);
@@ -1642,7 +1661,7 @@
       document.getElementById('dashboardSummaryCount').textContent = rows.length + ' karyawan';
       const tbody = document.getElementById('dashboardStatusTableBody');
       if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-[#3a5a78]">Belum ada data rekap.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-[#3a5a78]">Belum ada data rekap.</td></tr>';
       } else {
         let rankCounter = 0;
         let prevScore = null;
@@ -1676,6 +1695,8 @@
             '<td class="px-3.5 py-2.5 text-center font-semibold text-emerald-700">' + r.tepat + '</td>' +
             '<td class="px-3.5 py-2.5 text-center font-semibold text-rose-700">' + r.terlambat + '</td>' +
             '<td class="px-3.5 py-2.5 text-center text-[#0a223d]">' + (r.hariKerja || '-') + '</td>' +
+            '<td class="px-3.5 py-2.5 text-center font-semibold text-[#005ca9]">' + (r.pctPresensi !== null ? r.pctPresensi + '%' : '-') + '</td>' +
+            '<td class="px-3.5 py-2.5 text-center font-semibold text-emerald-700">' + (r.pctTepatWaktu !== null ? r.pctTepatWaktu + '%' : '-') + '</td>' +
             '<td class="px-3.5 py-2.5 text-center font-bold text-[#004b8d]">' + (r.score !== null ? r.score + '%' : '-') + '</td>' +
           '</tr>';
         }).join('');
