@@ -51,6 +51,7 @@
     .bottom-nav-btn.active {
       color: #004b8d;
       background-color: #dceefa;
+      box-shadow: inset 0 0 0 1px #7eb4de;
     }
   </style>
 </head>
@@ -60,13 +61,16 @@
   <header class="lg:hidden sticky top-0 z-30 bg-gradient-to-r from-[#004b8d] via-[#005ca9] to-[#0072c6] text-white border-b border-[#003a6e] shadow-sm">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3.5">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        <!-- Logo SVG Brand Mobile First -->
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-white/25 to-white/10 border border-white/35 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7.5C4 5.567 5.567 4 7.5 4H16.5C18.433 4 20 5.567 20 7.5V16.5C20 18.433 18.433 20 16.5 20H7.5C5.567 20 4 18.433 4 16.5V7.5Z" stroke="currentColor" stroke-width="1.8" />
+            <path d="M12 7.2V12L15.2 13.8" stroke="#FDE047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="17.5" cy="6.5" r="2.2" fill="#34D399" />
           </svg>
         </div>
         <div class="min-w-0">
-          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">Presensi Pagi Lapangan</h1>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">Presensi Pagi Lapangan</h1>
           <p id="mobileClockWIB" class="text-[11px] text-blue-100 font-medium tabular-nums">Memuat waktu WIB...</p>
         </div>
       </div>
@@ -165,7 +169,7 @@
   </aside>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 lg:pb-10 space-y-6">
+  <main class="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-28 lg:pb-10 space-y-6">
 
     <!-- VIEW 1: INPUT PRESENSI -->
     <section id="view-input" class="space-y-5 sm:space-y-6">
@@ -817,19 +821,39 @@
   </main>
 
   <!-- TIPE 1: STICKY BOTTOM NAVIGATION (MOBILE FIRST < lg) -->
-  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[#b8d3e8] shadow-[0_-4px_16px_rgba(0,92,169,0.12)]" aria-label="Navigasi Bawah Mobile">
-    <div class="max-w-md mx-auto grid grid-cols-4 gap-1 px-2 py-1.5">
-      <button type="button" data-tab="input" onclick="switchTab('input')" class="bottom-nav-btn active flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition">
-        <span>Input</span>
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/98 backdrop-blur border-t border-[#9fc5e2] shadow-[0_-6px_22px_rgba(0,75,141,0.16)]" aria-label="Navigasi Bawah Mobile">
+    <div class="max-w-xl mx-auto grid grid-cols-4 gap-1.5 px-2.5 py-2">
+      <button type="button" data-tab="input" onclick="switchTab('input')" class="bottom-nav-btn active flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-2xl text-xs font-bold transition active:scale-95">
+        <span class="w-8 h-8 rounded-xl bg-[#005ca9]/10 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+        </span>
+        <span class="leading-none">Input</span>
       </button>
-      <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-[#3a5a78] transition">
-        <span>Dashboard</span>
+      <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-2xl text-xs font-semibold text-[#3a5a78] transition active:scale-95">
+        <span class="w-8 h-8 rounded-xl bg-[#005ca9]/10 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 16v-5m5 5V7m5 9v-3" />
+          </svg>
+        </span>
+        <span class="leading-none">Dashboard</span>
       </button>
-      <button type="button" data-tab="log" onclick="switchTab('log')" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-[#3a5a78] transition">
-        <span>LogPresensi</span>
+      <button type="button" data-tab="log" onclick="switchTab('log')" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-2xl text-xs font-semibold text-[#3a5a78] transition active:scale-95">
+        <span class="w-8 h-8 rounded-xl bg-[#005ca9]/10 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5h10M9 12h10M9 19h10M5 5h.01M5 12h.01M5 19h.01" />
+          </svg>
+        </span>
+        <span class="leading-none truncate max-w-full">LogPresensi</span>
       </button>
-      <button type="button" data-tab="admin" onclick="switchTab('admin')" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-[#3a5a78] transition">
-        <span>Admin</span>
+      <button type="button" data-tab="admin" onclick="switchTab('admin')" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-2xl text-xs font-semibold text-[#3a5a78] transition active:scale-95">
+        <span class="w-8 h-8 rounded-xl bg-[#005ca9]/10 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </span>
+        <span class="leading-none">Admin</span>
       </button>
     </div>
   </nav>
@@ -862,6 +886,7 @@
       photoFileName: '',
       lastResumeText: '',
       isSubmitting: false,
+      locationLocked: false,
       adminAuthenticated: false,
       adminPassword: '',
       adminMode: 'KARYAWAN',
@@ -1115,6 +1140,12 @@
       const found = appState.toko.find(function (t) { return String(t.kdtk || '').toUpperCase() === val; });
       appState.selectedToko = found || null;
       document.getElementById('namaTokoDisplay').value = found ? found.namaToko : '';
+
+      // Jika lokasi sudah terkunci dalam radius <= 30m, jangan reset agar presensi tetap bisa dikirim
+      if (appState.locationLocked && appState.withinRadius && appState.userCoords) {
+        return;
+      }
+
       appState.userCoords = null;
       appState.distanceMeters = null;
       appState.withinRadius = false;
@@ -1172,6 +1203,17 @@
     }
 
     function detectUserLocation() {
+      // Buka kunci jika user sengaja menekan tombol deteksi ulang
+      if (appState.locationLocked) {
+        appState.locationLocked = false;
+        const btn = document.getElementById('btnDetectLocation');
+        if (btn) {
+          btn.querySelector('span').textContent = 'Deteksi Lokasi Saya';
+          btn.classList.remove('bg-emerald-700', 'hover:bg-emerald-800');
+          btn.classList.add('bg-[#005ca9]', 'hover:bg-[#004684]');
+        }
+      }
+
       onKdtkChange();
       const toko = appState.selectedToko;
       if (!toko || !toko.validCoord) {
@@ -1194,16 +1236,30 @@
           appState.withinRadius = dist <= MAX_RADIUS_METERS;
 
           if (appState.withinRadius) {
-            updateGeoUI('Lokasi valid (Dalam radius ≤ 30m)', 'Koordinat Anda terverifikasi di area ' + toko.namaToko + '.', 'Jarak: ' + dist + ' m', 'ok');
+            appState.locationLocked = true;
+            const btn = document.getElementById('btnDetectLocation');
+            if (btn) {
+              btn.querySelector('span').textContent = 'Lokasi Terkunci (Deteksi Ulang)';
+              btn.classList.remove('bg-[#005ca9]', 'hover:bg-[#004684]');
+              btn.classList.add('bg-emerald-700', 'hover:bg-emerald-800');
+            }
+            updateGeoUI(
+              'Lokasi terkunci (Dalam radius ≤ 30m)',
+              'Koordinat Anda terkunci di area ' + toko.namaToko + '. Siap lanjut ke Langkah 3.',
+              'Jarak: ' + dist + ' m',
+              'ok'
+            );
             setStep3Unlocked(true);
-            showToast('Lokasi valid (' + dist + ' m).', 'success');
+            showToast('Lokasi valid (' + dist + ' m) dan otomatis terkunci.', 'success');
           } else {
+            appState.locationLocked = false;
             updateGeoUI('Di luar radius maksimal 30m', 'Silakan mendekat ke ' + toko.namaToko + ' lalu deteksi ulang.', 'Jarak: ' + dist + ' m', 'fail');
             setStep3Unlocked(false);
             showToast('Jarak ' + dist + ' m melebihi 30m.', 'error');
           }
         },
         function (err) {
+          appState.locationLocked = false;
           updateGeoUI('Gagal mendeteksi lokasi', err.message || 'Izin lokasi ditolak.', 'Error', 'fail');
           setStep3Unlocked(false);
           showToast('Gagal mengambil GPS: ' + (err.message || 'Izin ditolak'), 'error');
@@ -1342,6 +1398,13 @@
         document.getElementById('tujuanInput').value = '';
         document.getElementById('keteranganInput').value = '';
         resetPhoto();
+        appState.locationLocked = false;
+        const detectBtn = document.getElementById('btnDetectLocation');
+        if (detectBtn) {
+          detectBtn.querySelector('span').textContent = 'Deteksi Lokasi Saya';
+          detectBtn.classList.remove('bg-emerald-700', 'hover:bg-emerald-800');
+          detectBtn.classList.add('bg-[#005ca9]', 'hover:bg-[#004684]');
+        }
         showToast('Presensi berhasil dicatat.', 'success');
         loadDashboardData(false);
       } catch (err) {
