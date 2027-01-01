@@ -871,6 +871,7 @@
       dashboardLogs: [],
       dashboardDeptFilter: '',
       dashboardMonthFilter: '',
+      dashboardMonthInitialized: false,
       logCurrentPage: 1,
       karyawanPage: 1,
       tokoPage: 1,
@@ -1447,30 +1448,45 @@
       }
       const raw = String(dateStr || '').trim();
       if (!raw) return '';
-
-      // Format ISO / YYYY-MM-DD atau YYYY/MM/DD
-      let m = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-      if (m) {
-        const month = m[2].length === 1 ? '0' + m[2] : m[2];
-        return m[1] + '-' + month;
-      }
-
-      // Format DD/MM/YYYY atau DD-MM-YYYY (output standar LOGPRESENSI di Code.gs)
+      // Format YYYY-MM-DD atau YYYY/MM/DD
+      let m = raw.match(/^(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2})?/);
+      if (m) return m[1] + '-' + (m[2].length === 1 ? '0' + m[2] : m[2]);
+      // Format DD/MM/YYYY atau DD-MM-YYYY (prioritas Indonesia sebelum new Date agar tidak tertukar MM/DD)
       m = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
       if (m) {
-        const dayNum = parseInt(m[1], 10);
-        const monthNum = parseInt(m[2], 10);
+        const day = parseInt(m[1], 10);
+        const month = parseInt(m[2], 10);
         const year = m[3];
-        // Jika bagian pertama > 12, pasti DD/MM/YYYY; jika bagian kedua > 12, pasti MM/DD/YYYY
-        const realMonth = (dayNum > 12 && monthNum <= 12) ? monthNum : (monthNum > 12 && dayNum <= 12 ? dayNum : monthNum);
-        if (realMonth >= 1 && realMonth <= 12) {
-          return year + '-' + String(realMonth).padStart(2, '0');
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          return year + '-' + (month < 10 ? '0' + month : String(month));
         }
       }
+      // Fallback untuk string tanggal ISO/GMT
+      if (/^\d{4}-\d{2}-\d{2}T|GMT|UTC/i.test(raw)) {
+        const parsed = new Date(raw);
+        if (!isNaN(parsed.getTime())) {
+          return formatWorkdayMonthClient(parsed.toISOString());
+        }
+      }
+      return '';
+    }
 
-      // Fallback untuk string tanggal seperti "Fri Jan 01 2027 ..."
-      const normalized = formatWorkdayMonthClient(raw);
-      return /^\d{4}-\d{2}$/.test(normalized) ? normalized : '';
+    function getCurrentMonthWIB() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Jakarta',
+          year: 'numeric',
+          month: '2-digit'
+        }).formatToParts(new Date());
+        let y = '', m = '';
+        parts.forEach(function (p) {
+          if (p.type === 'year') y = p.value;
+          if (p.type === 'month') m = p.value;
+        });
+        return (y && m) ? (y + '-' + m) : '';
+      } catch (err) {
+        return '';
+      }
     }
 
     function onDashboardDeptChange() {
@@ -1480,6 +1496,7 @@
 
     function onDashboardMonthChange() {
       appState.dashboardMonthFilter = document.getElementById('dashboardMonthFilter').value;
+      appState.dashboardMonthInitialized = true;
       renderDashboardAndLogs();
     }
 
@@ -1490,11 +1507,35 @@
       const monthSelect = document.getElementById('dashboardMonthFilter');
       const depts = Object.create(null);
       const months = Object.create(null);
+      const currentYm = getCurrentMonthWIB();
+
       allLogs.forEach(function (r) {
         if (r.bagian && r.bagian !== '-') depts[r.bagian] = true;
         const ym = extractYm(r.tanggal);
-        if (ym) months[ym] = true;
+        if (ym && (!currentYm || ym <= currentYm)) months[ym] = true;
       });
+      (appState.workdays || []).forEach(function (w) {
+        const ym = formatWorkdayMonthClient(w.bulan);
+        if (ym && /^\d{4}-\d{2}$/.test(ym) && (!currentYm || ym <= currentYm)) {
+          months[ym] = true;
+        }
+      });
+      const sortedMonths = Object.keys(months).sort().reverse();
+      const latestLogMonth = allLogs.reduce(function (acc, r) {
+        const ym = extractYm(r.tanggal);
+        return ym && ym > acc ? ym : acc;
+      }, '');
+
+      if (!appState.dashboardMonthInitialized) {
+        if (currentYm && allLogs.some(function (r) { return extractYm(r.tanggal) === currentYm; })) {
+          appState.dashboardMonthFilter = currentYm;
+        } else if (latestLogMonth) {
+          appState.dashboardMonthFilter = latestLogMonth;
+        } else if (currentYm) {
+          appState.dashboardMonthFilter = currentYm;
+        }
+        appState.dashboardMonthInitialized = true;
+      }
       if (deptSelect) {
         const cur = appState.dashboardDeptFilter;
         deptSelect.innerHTML = '<option value="">Semua Departement</option>' + Object.keys(depts).sort().map(function (d) {
@@ -1504,113 +1545,180 @@
       }
       if (monthSelect) {
         const curM = appState.dashboardMonthFilter;
-        monthSelect.innerHTML = '<option value="">Semua Bulan</option>' + Object.keys(months).sort().reverse().map(function (m) {
-          return '<option value="' + escapeHtml(m) + '">' + escapeHtml(m) + '</option>';
+        monthSelect.innerHTML = '<option value="">Semua Bulan</option>' + sortedMonths.map(function (m) {
+          const label = m === currentYm ? (m + ' (Bulan Berjalan)') : m;
+          return '<option value="' + escapeHtml(m) + '">' + escapeHtml(label) + '</option>';
         }).join('');
-        monthSelect.value = curM;
+        if (curM === '' || months[curM]) {
+          monthSelect.value = curM;
+        } else if (sortedMonths.length > 0) {
+          appState.dashboardMonthFilter = sortedMonths[0];
+          monthSelect.value = sortedMonths[0];
+        } else {
+          appState.dashboardMonthFilter = '';
+          monthSelect.value = '';
+        }
       }
 
-      const filtered = allLogs.filter(function (r) {
-        if (appState.dashboardDeptFilter && String(r.bagian || '') !== appState.dashboardDeptFilter) return false;
-        if (appState.dashboardMonthFilter && extractYm(r.tanggal) !== appState.dashboardMonthFilter) return false;
+      const activeDept = String(appState.dashboardDeptFilter || '').trim();
+      const activeMonth = String(appState.dashboardMonthFilter || '').trim();
+
+      const filteredLogs = allLogs.filter(function (r) {
+        if (activeDept && String(r.bagian || '').trim() !== activeDept) return false;
+        if (activeMonth && extractYm(r.tanggal) !== activeMonth) return false;
         return true;
       });
 
-      let tepat = 0, terlambat = 0;
-      const recMap = Object.create(null);
-      filtered.forEach(function (r) {
+      let tepatCount = 0;
+      let terlambatCount = 0;
+      const summaryMap = Object.create(null);
+
+      filteredLogs.forEach(function (r) {
         const isLate = String(r.status || '').toUpperCase().indexOf('TERLAMBAT') > -1;
-        if (isLate) terlambat += 1; else tepat += 1;
-        const nik = String(r.nik || '-').toUpperCase();
-        if (!recMap[nik]) {
-          recMap[nik] = { nik: nik, nama: r.namaKaryawan || '-', bagian: r.bagian || '-', tepat: 0, terlambat: 0, total: 0 };
+        if (isLate) terlambatCount += 1;
+        else tepatCount += 1;
+
+        const nik = String(r.nik || '-').trim().toUpperCase();
+        if (!summaryMap[nik]) {
+          summaryMap[nik] = {
+            nik: nik,
+            nama: r.namaKaryawan || '-',
+            bagian: r.bagian || '-',
+            tepat: 0,
+            terlambat: 0
+          };
         }
-        recMap[nik].total += 1;
-        if (isLate) recMap[nik].terlambat += 1; else recMap[nik].tepat += 1;
+        if (isLate) summaryMap[nik].terlambat += 1;
+        else summaryMap[nik].tepat += 1;
       });
 
-      document.getElementById('kpiTotalPresensi').textContent = filtered.length;
-      document.getElementById('kpiTepatWaktu').textContent = tepat;
-      document.getElementById('kpiTerlambat').textContent = terlambat;
+      const kpiTotal = document.getElementById('kpiTotalPresensi');
+      const kpiTepat = document.getElementById('kpiTepatWaktu');
+      const kpiTerlambat = document.getElementById('kpiTerlambat');
+      if (kpiTotal) kpiTotal.textContent = String(filteredLogs.length);
+      if (kpiTepat) kpiTepat.textContent = String(tepatCount);
+      if (kpiTerlambat) kpiTerlambat.textContent = String(terlambatCount);
 
-      const recRows = Object.keys(recMap).map(function (k) {
-        const item = recMap[k];
-        const wdMatch = (appState.workdays || []).find(function (w) {
-          const sameNik = String(w.nik || '').toUpperCase() === item.nik;
-          if (!sameNik) return false;
-          const wdBulan = formatWorkdayMonthClient(w.bulan);
-          if (appState.dashboardMonthFilter) return wdBulan === appState.dashboardMonthFilter;
-          return true;
+      const workdayMap = Object.create(null);
+      (appState.workdays || []).forEach(function (w) {
+        const wNik = String(w.nik || '').trim().toUpperCase();
+        const wBulan = formatWorkdayMonthClient(w.bulan);
+        if (!wNik || !wBulan) return;
+        if (!activeMonth || wBulan === activeMonth) {
+          workdayMap[wNik] = (workdayMap[wNik] || 0) + Number(w.jumlahHariKerja || 0);
+        }
+      });
+
+      const summaryRows = Object.keys(summaryMap)
+        .map(function (k) {
+          const s = summaryMap[k];
+          const totalHadir = s.tepat + s.terlambat;
+          const hariKerja = workdayMap[s.nik] || 0;
+          const pctPresensi = hariKerja > 0 ? (totalHadir / hariKerja) * 100 : 0;
+          const pctTepat = hariKerja > 0 ? (s.tepat / hariKerja) * 100 : 0;
+          const score = (pctPresensi + pctTepat) / 2;
+          return {
+            nik: s.nik,
+            nama: s.nama,
+            bagian: s.bagian,
+            tepat: s.tepat,
+            terlambat: s.terlambat,
+            hariKerja: hariKerja,
+            pctPresensi: pctPresensi,
+            pctTepat: pctTepat,
+            score: score
+          };
+        })
+        .sort(function (a, b) {
+          if (b.score !== a.score) return b.score - a.score;
+          if (b.tepat !== a.tepat) return b.tepat - a.tepat;
+          return String(a.nama).localeCompare(String(b.nama));
         });
-        const hariKerja = wdMatch ? Number(wdMatch.jumlahHariKerja || 0) : 0;
-        const pctPresensi = hariKerja > 0 ? Math.min(100, (item.total / hariKerja) * 100) : 0;
-        const pctTepat = item.total > 0 ? (item.tepat / item.total) * 100 : 0;
-        const score = hariKerja > 0 ? ((pctPresensi + pctTepat) / 2) : pctTepat;
-        return Object.assign({}, item, { hariKerja: hariKerja, pctPresensi: pctPresensi, pctTepat: pctTepat, score: score });
-      }).sort(function (a, b) { return b.score - a.score; });
 
-      document.getElementById('dashboardSummaryCount').textContent = recRows.length + ' karyawan';
-      const recBody = document.getElementById('dashboardStatusTableBody');
-      if (recRows.length === 0) {
-        recBody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-[#3a5a78]">Belum ada data rekap.</td></tr>';
-      } else {
-        recBody.innerHTML = recRows.map(function (item) {
-          return '<tr>' +
-            '<td class="px-3.5 py-2.5 font-semibold">' + escapeHtml(item.nik) + '</td>' +
-            '<td class="px-3.5 py-2.5">' + escapeHtml(item.nama) + '</td>' +
-            '<td class="px-3.5 py-2.5">' + escapeHtml(item.bagian) + '</td>' +
-            '<td class="px-3.5 py-2.5 text-center font-semibold text-emerald-700">' + item.tepat + '</td>' +
-            '<td class="px-3.5 py-2.5 text-center font-semibold text-rose-700">' + item.terlambat + '</td>' +
-            '<td class="px-3.5 py-2.5 text-center">' + (item.hariKerja || '-') + '</td>' +
-            '<td class="px-3.5 py-2.5 text-center">' + (item.hariKerja ? item.pctPresensi.toFixed(1) + '%' : '-') + '</td>' +
-            '<td class="px-3.5 py-2.5 text-center">' + item.pctTepat.toFixed(1) + '%</td>' +
-            '<td class="px-3.5 py-2.5 text-center font-bold text-[#004b8d]">' + item.score.toFixed(1) + '</td>' +
-          '</tr>';
-        }).join('');
+      const dashCountEl = document.getElementById('dashboardSummaryCount');
+      if (dashCountEl) dashCountEl.textContent = summaryRows.length + ' karyawan';
+
+      const dashTbody = document.getElementById('dashboardStatusTableBody');
+      if (dashTbody) {
+        if (summaryRows.length === 0) {
+          dashTbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-[#3a5a78]">Belum ada data rekap untuk filter ini.</td></tr>';
+        } else {
+          dashTbody.innerHTML = summaryRows.map(function (s, idx) {
+            const rank = idx + 1;
+            const starBadge = rank === 1
+              ? ' <span title="Peringkat 1" class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">★1</span>'
+              : rank === 2
+                ? ' <span title="Peringkat 2" class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300">★2</span>'
+                : rank === 3
+                  ? ' <span title="Peringkat 3" class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300">★3</span>'
+                  : '';
+            const rowHighlight = rank <= 3 ? 'bg-amber-50/35' : '';
+            return '<tr class="' + rowHighlight + '">' +
+              '<td class="px-3.5 py-2.5 font-semibold">' + escapeHtml(s.nik) + '</td>' +
+              '<td class="px-3.5 py-2.5">' + escapeHtml(s.nama) + starBadge + '</td>' +
+              '<td class="px-3.5 py-2.5">' + escapeHtml(s.bagian) + '</td>' +
+              '<td class="px-3.5 py-2.5 text-center font-semibold text-emerald-700">' + s.tepat + '</td>' +
+              '<td class="px-3.5 py-2.5 text-center font-semibold text-rose-700">' + s.terlambat + '</td>' +
+              '<td class="px-3.5 py-2.5 text-center">' + (s.hariKerja > 0 ? s.hariKerja : '-') + '</td>' +
+              '<td class="px-3.5 py-2.5 text-center">' + (s.hariKerja > 0 ? s.pctPresensi.toFixed(1) + '%' : '-') + '</td>' +
+              '<td class="px-3.5 py-2.5 text-center">' + (s.hariKerja > 0 ? s.pctTepat.toFixed(1) + '%' : '-') + '</td>' +
+              '<td class="px-3.5 py-2.5 text-center font-bold text-[#004b8d]">' + s.score.toFixed(1) + '</td>' +
+              '</tr>';
+          }).join('');
+        }
       }
 
-      document.getElementById('logSummaryCount').textContent = allLogs.length + ' baris';
-      const logBody = document.getElementById('recentLogsTableBody');
-      if (allLogs.length === 0) {
-        logBody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-[#3a5a78]">Belum ada data log.</td></tr>';
-        document.getElementById('logPaginationBar').classList.add('hidden');
-      } else {
-        const totalPages = Math.max(1, Math.ceil(allLogs.length / LOG_PAGE_SIZE));
-        if (appState.logCurrentPage > totalPages) appState.logCurrentPage = totalPages;
-        const start = (appState.logCurrentPage - 1) * LOG_PAGE_SIZE;
-        const pageRows = allLogs.slice(start, start + LOG_PAGE_SIZE);
+      const logCountEl = document.getElementById('logSummaryCount');
+      if (logCountEl) logCountEl.textContent = filteredLogs.length + ' baris';
 
-        logBody.innerHTML = pageRows.map(function (r) {
-          const isLate = String(r.status || '').toUpperCase().indexOf('TERLAMBAT') > -1;
-          const badge = isLate
-            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">TERLAMBAT</span>'
-            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">TEPAT WAKTU</span>';
-          const fotoHtml = r.photoUrl
-            ? '<a href="' + escapeHtml(r.photoUrl) + '" target="_blank" rel="noopener" class="text-xs font-semibold text-[#005ca9] hover:underline">Lihat</a>'
-            : '-';
-          return '<tr>' +
-            '<td class="px-3.5 py-2.5 whitespace-nowrap">' + escapeHtml(r.tanggal) + '</td>' +
-            '<td class="px-3.5 py-2.5 whitespace-nowrap">' + escapeHtml(r.jam) + '</td>' +
-            '<td class="px-3.5 py-2.5 font-semibold">' + escapeHtml(r.nik) + '</td>' +
-            '<td class="px-3.5 py-2.5">' + escapeHtml(r.namaKaryawan) + '</td>' +
-            '<td class="px-3.5 py-2.5">' + escapeHtml(r.kdtk) + '</td>' +
-            '<td class="px-3.5 py-2.5">' + escapeHtml(r.namaToko) + '</td>' +
-            '<td class="px-3.5 py-2.5">' + escapeHtml(r.tujuan) + '</td>' +
-            '<td class="px-3.5 py-2.5 whitespace-nowrap">' + badge + '</td>' +
-            '<td class="px-3.5 py-2.5">' + escapeHtml(r.keterangan) + '</td>' +
-            '<td class="px-3.5 py-2.5 whitespace-nowrap">' + fotoHtml + '</td>' +
-          '</tr>';
-        }).join('');
+      const totalPages = Math.max(1, Math.ceil(filteredLogs.length / LOG_PAGE_SIZE));
+      if (appState.logCurrentPage > totalPages) appState.logCurrentPage = totalPages;
+      const startIdx = (appState.logCurrentPage - 1) * LOG_PAGE_SIZE;
+      const pageLogs = filteredLogs.slice(startIdx, startIdx + LOG_PAGE_SIZE);
 
-        const bar = document.getElementById('logPaginationBar');
-        if (allLogs.length > LOG_PAGE_SIZE) {
-          bar.classList.remove('hidden');
-          document.getElementById('logPaginationInfo').textContent = 'Menampilkan ' + (start + 1) + '–' + Math.min(start + LOG_PAGE_SIZE, allLogs.length) + ' dari ' + allLogs.length + ' baris';
-          document.getElementById('logPageIndicator').textContent = appState.logCurrentPage + ' / ' + totalPages;
-          document.getElementById('logPrevBtn').disabled = appState.logCurrentPage <= 1;
-          document.getElementById('logNextBtn').disabled = appState.logCurrentPage >= totalPages;
+      const logTbody = document.getElementById('recentLogsTableBody');
+      if (logTbody) {
+        if (pageLogs.length === 0) {
+          logTbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-[#3a5a78]">Belum ada data log untuk filter ini.</td></tr>';
         } else {
-          bar.classList.add('hidden');
+          logTbody.innerHTML = pageLogs.map(function (r) {
+            const isLate = String(r.status || '').toUpperCase().indexOf('TERLAMBAT') > -1;
+            const badgeClass = isLate
+              ? 'bg-rose-100 text-rose-800 border-rose-200'
+              : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+            const fotoHtml = r.photoUrl
+              ? '<a href="' + escapeHtml(r.photoUrl) + '" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-[#005ca9] hover:underline">Lihat</a>'
+              : '<span class="text-xs text-slate-400">-</span>';
+            return '<tr>' +
+              '<td class="px-3.5 py-2.5 whitespace-nowrap tabular-nums">' + escapeHtml(r.tanggal) + '</td>' +
+              '<td class="px-3.5 py-2.5 whitespace-nowrap tabular-nums">' + escapeHtml(r.jam) + '</td>' +
+              '<td class="px-3.5 py-2.5 font-semibold">' + escapeHtml(r.nik) + '</td>' +
+              '<td class="px-3.5 py-2.5">' + escapeHtml(r.namaKaryawan) + '</td>' +
+              '<td class="px-3.5 py-2.5">' + escapeHtml(r.kdtk) + '</td>' +
+              '<td class="px-3.5 py-2.5">' + escapeHtml(r.namaToko) + '</td>' +
+              '<td class="px-3.5 py-2.5">' + escapeHtml(r.tujuan) + '</td>' +
+              '<td class="px-3.5 py-2.5 whitespace-nowrap"><span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold border ' + badgeClass + '">' + escapeHtml(r.status) + '</span></td>' +
+              '<td class="px-3.5 py-2.5">' + escapeHtml(r.keterangan) + '</td>' +
+              '<td class="px-3.5 py-2.5 whitespace-nowrap">' + fotoHtml + '</td>' +
+              '</tr>';
+          }).join('');
+        }
+      }
+
+      const pagBar = document.getElementById('logPaginationBar');
+      if (pagBar) {
+        if (filteredLogs.length <= LOG_PAGE_SIZE) {
+          pagBar.classList.add('hidden');
+        } else {
+          pagBar.classList.remove('hidden');
+          const pagInfo = document.getElementById('logPaginationInfo');
+          const pagInd = document.getElementById('logPageIndicator');
+          const prevBtn = document.getElementById('logPrevBtn');
+          const nextBtn = document.getElementById('logNextBtn');
+          if (pagInfo) pagInfo.textContent = 'Menampilkan ' + (startIdx + 1) + '–' + Math.min(startIdx + LOG_PAGE_SIZE, filteredLogs.length) + ' dari ' + filteredLogs.length + ' baris';
+          if (pagInd) pagInd.textContent = appState.logCurrentPage + ' / ' + totalPages;
+          if (prevBtn) prevBtn.disabled = appState.logCurrentPage <= 1;
+          if (nextBtn) nextBtn.disabled = appState.logCurrentPage >= totalPages;
         }
       }
     }
@@ -2077,7 +2185,7 @@
         renderKelolaTokoTable();
         showToast(res.message || 'Data toko dihapus.', 'success');
       } catch (err) {
-        showToast(err.message || 'Gagal menghapus toko.', 'error');
+        showToast(err.message, 'error');
       }
     }
 
@@ -2107,7 +2215,7 @@
 
     function renderWorkdaysTable() {
       const tbody = document.getElementById('workdaysTableBody');
-      const rows = appState.workdays || [];
+      const rows = (appState.workdays || []).slice().reverse();
       if (rows.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-[#3a5a78]">Belum ada data hari kerja.</td></tr>';
         updatePaginationBar('workdays', 1, 0);
