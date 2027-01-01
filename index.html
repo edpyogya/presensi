@@ -390,6 +390,118 @@
       </div>
     </section>
 
+    <!-- VIEW 2A: DASHBOARD -->
+    <section id="view-dashboard" class="hidden space-y-5 sm:space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-2xl font-bold tracking-tight text-[#0a223d]">Dashboard Kehadiran</h2>
+          <p id="dashboardUpdatedAt" class="text-xs sm:text-sm text-[#3a5a78]">Memuat data dari LOGPRESENSI...</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="dashboardDeptFilter" onchange="onDashboardDeptChange()" class="rounded-xl border border-[#8bb5d6] bg-white px-3 py-2 text-xs sm:text-sm font-medium text-[#0a223d] outline-none">
+            <option value="">Semua Departement</option>
+          </select>
+          <select id="dashboardMonthFilter" onchange="onDashboardMonthChange()" class="rounded-xl border border-[#8bb5d6] bg-white px-3 py-2 text-xs sm:text-sm font-medium text-[#0a223d] outline-none">
+            <option value="">Semua Bulan</option>
+          </select>
+          <button type="button" onclick="loadDashboardData(true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#8bb5d6] bg-white hover:bg-[#eef5fb] text-[#004b8d] text-xs sm:text-sm font-semibold transition">
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl border border-[#b8d3e8] p-4 sm:p-5 shadow-2xs">
+          <p class="text-xs font-semibold text-[#3a5a78] uppercase tracking-wide">Total Presensi</p>
+          <p id="kpiTotalPresensi" class="text-2xl sm:text-3xl font-extrabold text-[#004b8d] mt-1.5 tabular-nums">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-[#b8d3e8] p-4 sm:p-5 shadow-2xs">
+          <p class="text-xs font-semibold text-[#3a5a78] uppercase tracking-wide">Tepat Waktu (≤ 08:00)</p>
+          <p id="kpiTepatWaktu" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1.5 tabular-nums">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-[#b8d3e8] p-4 sm:p-5 shadow-2xs">
+          <p class="text-xs font-semibold text-[#3a5a78] uppercase tracking-wide">Terlambat (&gt; 08:00)</p>
+          <p id="kpiTerlambat" class="text-2xl sm:text-3xl font-extrabold text-rose-700 mt-1.5 tabular-nums">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-[#b8d3e8] shadow-2xs overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 border-b border-[#dceefa] flex items-center justify-between">
+          <h3 class="text-sm font-bold text-[#0a223d] uppercase tracking-wide">Rekap Status Karyawan &amp; Score</h3>
+          <span id="dashboardSummaryCount" class="text-xs font-medium text-[#3a5a78]">0 karyawan</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-[#dceefa] text-xs sm:text-sm">
+            <thead class="bg-[#eef5fb] text-[#004b8d] font-semibold">
+              <tr>
+                <th class="px-3.5 py-3 text-left">NIK</th>
+                <th class="px-3.5 py-3 text-left">Nama</th>
+                <th class="px-3.5 py-3 text-left">Bagian</th>
+                <th class="px-3.5 py-3 text-center">Tepat Waktu</th>
+                <th class="px-3.5 py-3 text-center">Terlambat</th>
+                <th class="px-3.5 py-3 text-center">Hari Kerja</th>
+                <th class="px-3.5 py-3 text-center">% Presensi</th>
+                <th class="px-3.5 py-3 text-center">% Tepat Waktu</th>
+                <th class="px-3.5 py-3 text-center">Score</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardStatusTableBody" class="divide-y divide-[#eef5fb] bg-white">
+              <tr><td colspan="9" class="px-4 py-8 text-center text-[#3a5a78]">Belum ada data rekap.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2B: LOG PRESENSI -->
+    <section id="view-log" class="hidden space-y-5 sm:space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-2xl font-bold tracking-tight text-[#0a223d]">LogPresensi</h2>
+          <p id="logUpdatedAt" class="text-xs sm:text-sm text-[#3a5a78]">Riwayat presensi terbaru (25 baris/halaman).</p>
+        </div>
+        <button type="button" onclick="loadDashboardData(true)" class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#8bb5d6] bg-white hover:bg-[#eef5fb] text-[#004b8d] text-xs sm:text-sm font-semibold transition">
+          <span>Refresh Log</span>
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-[#b8d3e8] shadow-2xs overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 border-b border-[#dceefa] flex items-center justify-between">
+          <h3 class="text-sm font-bold text-[#0a223d] uppercase tracking-wide">Riwayat Presensi Terbaru</h3>
+          <span id="logSummaryCount" class="text-xs font-medium text-[#3a5a78]">0 baris</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-[#dceefa] text-xs sm:text-sm">
+            <thead class="bg-[#eef5fb] text-[#004b8d] font-semibold">
+              <tr>
+                <th class="px-3.5 py-3 text-left">Tanggal</th>
+                <th class="px-3.5 py-3 text-left">Jam</th>
+                <th class="px-3.5 py-3 text-left">NIK</th>
+                <th class="px-3.5 py-3 text-left">Nama</th>
+                <th class="px-3.5 py-3 text-left">KDTK</th>
+                <th class="px-3.5 py-3 text-left">Toko</th>
+                <th class="px-3.5 py-3 text-left">Tujuan</th>
+                <th class="px-3.5 py-3 text-left">Status</th>
+                <th class="px-3.5 py-3 text-left">Keterangan</th>
+                <th class="px-3.5 py-3 text-left">Foto</th>
+              </tr>
+            </thead>
+            <tbody id="recentLogsTableBody" class="divide-y divide-[#eef5fb] bg-white">
+              <tr><td colspan="10" class="px-4 py-8 text-center text-[#3a5a78]">Belum ada data log.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="logPaginationBar" class="hidden px-4 sm:px-6 py-3 border-t border-[#dceefa] bg-[#f8fbfe] flex flex-wrap items-center justify-between gap-2">
+          <p id="logPaginationInfo" class="text-xs text-[#3a5a78]"></p>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="logPrevBtn" onclick="changeLogPage(-1)" class="px-3 py-1.5 rounded-lg border border-[#8bb5d6] bg-white hover:bg-[#eef5fb] text-xs font-semibold text-[#0a223d] disabled:opacity-40 transition">Sebelumnya</button>
+            <span id="logPageIndicator" class="px-2.5 py-1 text-xs font-semibold text-[#004b8d]">1 / 1</span>
+            <button type="button" id="logNextBtn" onclick="changeLogPage(1)" class="px-3 py-1.5 rounded-lg border border-[#8bb5d6] bg-white hover:bg-[#eef5fb] text-xs font-semibold text-[#0a223d] disabled:opacity-40 transition">Berikutnya</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- VIEW 3: ADMIN -->
     <section id="view-admin" class="hidden space-y-5 sm:space-y-6">
       <div id="adminLoginCard" class="bg-white rounded-2xl border border-[#b8d3e8] p-5 sm:p-8 shadow-2xs max-w-md mx-auto my-4 space-y-5">
@@ -1251,20 +1363,28 @@
         const isLateRes = String(d.status || '').toUpperCase().indexOf('TERLAMBAT') > -1;
         const statusEmoji = isLateRes ? '🔴' : '🟢';
         const resumeText = [
-          '✨ *RESUME PRESENSI PAGI LAPANGAN* ✨',
-          '━━━━━━━━━━━━━━━━━━━━━━',
-          '🗓️ *Tanggal* : ' + (d.tanggal || '-'),
-          '⏰ *Jam*     : ' + (d.jam || '-') + ' WIB',
-          '🪪 *NIK*     : ' + (d.nik || '-'),
-          '👤 *Nama*    : ' + (d.namaKaryawan || '-'),
-          '🏢 *Bagian*  : ' + (d.bagian || '-'),
-          '🏪 *Toko*    : ' + (d.kdtk || '-') + ' - ' + (d.namaToko || '-'),
-          '📏 *Jarak*   : ' + (d.distanceMeters || '-') + ' m',
-          '🎯 *Tujuan*  : ' + (d.tujuan || '-'),
-          statusEmoji + ' *Status*  : *' + (d.status || '-') + '*',
-          '📝 *Ket.*    : ' + (d.keterangan || '-'),
-          '📸 *Foto*    : ' + (d.photoUrl || '-'),
-          '━━━━━━━━━━━━━━━━━━━━━━'
+          'RESUME PRESENSI KEHADIAN PAGI LAPANGAN',
+          '',
+          '📌 1. Waktu Presensi',
+          'Tanggal : ' + (d.tanggal || '-'),
+          'Jam     : ' + (d.jam || '-'),
+          '',
+          '👤 2. Identitas Karyawan',
+          'NIK     : ' + (d.nik || '-'),
+          'Nama    : ' + (d.namaKaryawan || '-'),
+          'Bagian  : ' + (d.bagian || '-'),
+          '',
+          '📍 3. Lokasi & Tujuan',
+          'Toko    : ' + (d.kdtk || '-') + ' - ' + (d.namaToko || '-'),
+          'Jarak   : ' + (d.distanceMeters || '-') + ' m',
+          'Tujuan  : ' + (d.tujuan || '-'),
+          '',
+          statusEmoji + ' 4. Status Kehadiran',
+          'Status  : ' + (d.status || '-'),
+          'Ket.    : ' + (d.keterangan || '-'),
+          '',
+          '📸 5. Bukti Foto',
+          'Foto Drive : ' + (d.photoUrl || '-')
         ].join('\n');
 
         appState.lastResumeText = resumeText;
