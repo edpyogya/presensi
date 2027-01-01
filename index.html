@@ -1242,20 +1242,58 @@
       event.preventDefault();
       if (appState.isSubmitting) return;
 
-      onNikChange();
-      onKdtkChange();
+      // Sinkronkan ulang NIK & KDTK tanpa mereset verifikasi lokasi yang sudah valid
+      const nikRaw = String(document.getElementById('nikInput').value || '').trim().toUpperCase();
+      const kdtkRaw = String(document.getElementById('kdtkInput').value || '').trim().toUpperCase();
+      const foundKar = appState.karyawan.find(function (k) { return String(k.nik || '').trim().toUpperCase() === nikRaw; });
+      const foundToko = appState.toko.find(function (t) { return String(t.kdtk || '').trim().toUpperCase() === kdtkRaw; });
+      if (foundKar) {
+        appState.selectedKaryawan = foundKar;
+        document.getElementById('namaKaryawanDisplay').value = foundKar.nama;
+      }
+      if (foundToko) {
+        appState.selectedToko = foundToko;
+        document.getElementById('namaTokoDisplay').value = foundToko.namaToko;
+      }
 
       if (!appState.selectedKaryawan) {
-        showToast('NIK tidak terdaftar di MASTER_KARYAWAN.', 'error');
+        showToast('NIK tidak terdaftar di MASTER_KARYAWAN. Klik Sync Master Data jika baru ditambah.', 'error');
         return;
       }
-      if (!appState.selectedToko || !appState.selectedToko.validCoord) {
-        showToast('KDTK tidak valid.', 'error');
+      if (!appState.selectedToko) {
+        showToast('KDTK tidak terdaftar di MasterToko.', 'error');
+        return;
+      }
+      if (!appState.selectedToko.validCoord) {
+        showToast('Koordinat toko pada MasterToko belum valid. Perbarui di Master Toko.', 'error');
         return;
       }
       if (!appState.withinRadius || !appState.userCoords) {
-        showToast('Deteksi lokasi hingga jarak < 30 meter terlebih dahulu.', 'error');
-        return;
+        const toko = appState.selectedToko;
+        const coords = appState.userCoords;
+        const recalcDist = (toko && toko.validCoord && coords)
+          ? haversineMeters(coords.lat, coords.lng, toko.lat, toko.lng)
+          : appState.distanceMeters;
+        const hasValidSavedDist = typeof recalcDist === 'number' && !isNaN(recalcDist) && recalcDist < (MAX_RADIUS_METERS + 0.05);
+
+        if (hasValidSavedDist) {
+          // Pertahankan koordinat GPS bila ada, atau fallback ke koordinat toko jika hanya jarak tersimpan
+          if (!coords && toko && toko.validCoord) {
+            appState.userCoords = { lat: toko.lat, lng: toko.lng };
+          }
+          appState.distanceMeters = recalcDist;
+          appState.withinRadius = true;
+          setStep3Unlocked(true);
+        } else if (!coords && (typeof appState.distanceMeters !== 'number' || isNaN(appState.distanceMeters))) {
+          showToast('Deteksi lokasi hingga jarak < 30 meter terlebih dahulu.', 'error');
+          return;
+        } else {
+          const distInfo = (typeof recalcDist === 'number' && !isNaN(recalcDist))
+            ? ' (jarak saat ini: ' + recalcDist.toFixed(1) + ' m)'
+            : '';
+          showToast('Deteksi lokasi hingga jarak < 30 meter terlebih dahulu' + distInfo + '.', 'error');
+          return;
+        }
       }
       if (!appState.photoBase64) {
         showToast('Ambil foto bukti kehadiran terlebih dahulu.', 'error');
@@ -1265,6 +1303,10 @@
       const tujuan = String(document.getElementById('tujuanInput').value || '').trim();
       const keterangan = String(document.getElementById('keteranganInput').value || '').trim();
       const isLate = getCurrentMinutesWIB() > LATE_CUTOFF_MINUTES;
+      if (!tujuan) {
+        showToast('Tujuan presensi wajib diisi.', 'error');
+        return;
+      }
       if (isLate && !keterangan) {
         showToast('Keterangan keterlambatan wajib diisi.', 'error');
         return;
