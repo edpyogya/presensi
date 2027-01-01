@@ -1159,13 +1159,13 @@
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
           const dist = haversineMeters(lat, lng, toko.lat, toko.lng);
-          const ok = dist <= MAX_RADIUS_METERS;
+          const ok = dist < MAX_RADIUS_METERS;
 
           appState.userCoords = { lat: lat, lng: lng };
           appState.distanceMeters = dist;
           appState.withinRadius = ok;
 
-          document.getElementById('geoStatusText').textContent = ok ? 'Lokasi valid dalam radius toko' : 'Lokasi di luar radius 30 meter';
+          document.getElementById('geoStatusText').textContent = ok ? 'Lokasi valid (< 30m) — silakan lanjut isi presensi' : 'Lokasi di luar batas (< 30 meter)';
           document.getElementById('geoDetailText').textContent = 'GPS: ' + lat.toFixed(6) + ', ' + lng.toFixed(6) + ' (Akurasi ±' + Math.round(pos.coords.accuracy || 0) + 'm)';
           const badge = document.getElementById('geoDistanceBadge');
           badge.textContent = 'Jarak: ' + dist.toFixed(1) + ' m';
@@ -1173,7 +1173,15 @@
             (ok ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-rose-100 text-rose-800 border-rose-300');
 
           setStep3Unlocked(ok);
-          showToast(ok ? 'Radius valid (' + dist.toFixed(1) + 'm).' : 'Jarak ' + dist.toFixed(1) + 'm melebihi 30m.', ok ? 'success' : 'error');
+          const submitBtn = document.getElementById('submitAttendanceBtn');
+          if (submitBtn) submitBtn.disabled = !ok;
+          const hintEl = document.getElementById('submitHintText');
+          if (hintEl) {
+            hintEl.textContent = ok
+              ? 'Lokasi valid (< 30m). Isi tujuan, ambil foto kamera, lalu klik Kirim Presensi.'
+              : 'Jarak ' + dist.toFixed(1) + 'm belum di bawah 30m. Mendekatlah ke toko lalu deteksi ulang.';
+          }
+          showToast(ok ? 'Lokasi valid (' + dist.toFixed(1) + 'm < 30m). Silakan lanjutkan.' : 'Jarak ' + dist.toFixed(1) + 'm (harus < 30m).', ok ? 'success' : 'error');
           btn.disabled = false;
           btn.textContent = 'Deteksi Lokasi Saya';
         },
@@ -1246,7 +1254,7 @@
         return;
       }
       if (!appState.withinRadius || !appState.userCoords) {
-        showToast('Deteksi lokasi hingga jarak ≤ 30 meter terlebih dahulu.', 'error');
+        showToast('Deteksi lokasi hingga jarak < 30 meter terlebih dahulu.', 'error');
         return;
       }
       if (!appState.photoBase64) {
